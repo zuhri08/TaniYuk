@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'firebase_service.dart';
 
@@ -37,14 +37,49 @@ class RuangTaniPost {
     required this.commentCount,
     required this.comments,
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'userName': userName,
+        'userLocation': userLocation,
+        'timeText': timeText,
+        'createdAt': createdAt.toIso8601String(),
+        'postText': postText,
+        'attachedImageLabel': attachedImageLabel,
+        'imageUrl': imageUrl,
+        'category': category,
+        'likeCount': likeCount,
+        'commentCount': commentCount,
+        'comments': comments,
+      };
+
+  factory RuangTaniPost.fromJson(Map<String, dynamic> json) => RuangTaniPost(
+        id: json['id'] as String,
+        userName: json['userName'] as String? ?? 'Petani TaniYuk',
+        userLocation: json['userLocation'] as String? ?? 'Indonesia',
+        timeText: json['timeText'] as String? ?? 'Baru saja',
+        createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+        postText: json['postText'] as String? ?? '',
+        attachedImageLabel: json['attachedImageLabel'] as String?,
+        imageUrl: json['imageUrl'] as String?,
+        category: json['category'] as String? ?? 'Diskusi',
+        likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
+        isLiked: false,
+        commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
+        comments: (json['comments'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+        imageColor: const Color(0xFF89D7B7),
+      );
 }
 
 class RuangTaniService {
-  // Daftar postingan nyata pengguna (bebas data dummy statis)
+  static final ValueNotifier<int> postsNotifier = ValueNotifier<int>(0);
   static final List<RuangTaniPost> _posts = [];
 
   static List<RuangTaniPost> getPosts({String category = 'Semua', String searchQuery = ''}) {
-    return _posts.where((post) {
+    final list = <RuangTaniPost>[..._posts];
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    return list.where((post) {
       final matchesCategory = category == 'Semua' || post.category == category;
       final matchesSearch = searchQuery.isEmpty ||
           post.postText.toLowerCase().contains(searchQuery.toLowerCase()) ||
@@ -52,6 +87,45 @@ class RuangTaniService {
           post.userLocation.toLowerCase().contains(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     }).toList();
+  }
+
+  static Stream<List<RuangTaniPost>> getPostsStream({String category = 'Semua', String searchQuery = ''}) {
+    // Mendengarkan perubahan Cloud Firestore secara live
+    return FirebaseService.firestore
+        .collection('ruang_tani')
+        .snapshots()
+        .map((snapshot) {
+      for (var doc in snapshot.docs) {
+        final data = doc.data();
+        final id = doc.id;
+        final existingIdx = _posts.indexWhere((p) => p.id == id);
+
+        final post = RuangTaniPost(
+          id: id,
+          userName: data['userName'] as String? ?? 'Petani TaniYuk',
+          userLocation: data['userLocation'] as String? ?? 'Indonesia',
+          timeText: 'Baru saja',
+          createdAt: DateTime.tryParse(data['createdAt']?.toString() ?? '') ?? DateTime.now(),
+          postText: data['postText'] as String? ?? '',
+          attachedImageLabel: data['attachedImageLabel'] as String? ?? (data['imageUrl'] != null ? '📷 Foto Kegiatan Pertanian' : null),
+          imageUrl: data['imageUrl'] as String?,
+          category: data['category'] as String? ?? 'Diskusi',
+          likeCount: (data['likeCount'] as num?)?.toInt() ?? 0,
+          isLiked: false,
+          commentCount: (data['commentCount'] as num?)?.toInt() ?? 0,
+          comments: (data['comments'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+          imageColor: const Color(0xFF89D7B7),
+        );
+
+        if (existingIdx == -1) {
+          _posts.add(post);
+        } else {
+          _posts[existingIdx] = post;
+        }
+      }
+
+      return getPosts(category: category, searchQuery: searchQuery);
+    });
   }
 
   static RuangTaniPost createPost({
@@ -82,13 +156,16 @@ class RuangTaniService {
     );
 
     _posts.insert(0, newPost);
+    postsNotifier.value++;
 
-    // Otomatis sinkronkan postingan baru ke Cloud Firestore ('ruang_tani')
+    // Sinkronkan data postingan LENGKAP (termasuk label & foto) ke Cloud Firestore ('ruang_tani')
     FirebaseService.syncPostToFirestore({
       'id': newPost.id,
       'userName': newPost.userName,
       'userLocation': newPost.userLocation,
       'postText': newPost.postText,
+      'attachedImageLabel': newPost.attachedImageLabel,
+      'imageUrl': newPost.imageUrl,
       'category': newPost.category,
       'createdAt': newPost.createdAt.toIso8601String(),
       'likeCount': 0,
@@ -108,6 +185,12 @@ class RuangTaniService {
       } else {
         post.likeCount = max(0, post.likeCount - 1);
       }
+      postsNotifier.value++;
+
+      FirebaseService.syncPostToFirestore({
+        'id': post.id,
+        'likeCount': post.likeCount,
+      });
     }
   }
 
@@ -118,10 +201,18 @@ class RuangTaniService {
       final formattedComment = '$authorName: $commentText';
       post.comments.add(formattedComment);
       post.commentCount = post.comments.length;
+      postsNotifier.value++;
+
+      FirebaseService.syncPostToFirestore({
+        'id': post.id,
+        'commentCount': post.commentCount,
+        'comments': post.comments,
+      });
     }
   }
 
   static void deletePost(String postId) {
     _posts.removeWhere((p) => p.id == postId);
+    postsNotifier.value++;
   }
 }
