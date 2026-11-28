@@ -488,8 +488,14 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
                           final phone = phoneController.text.trim();
 
                           if (name.isEmpty || priceStr.isEmpty || unit.isEmpty) {
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Lengkapi nama, harga, dan satuan produk!')),
+                              const SnackBar(
+                                duration: Duration(seconds: 2),
+                                behavior: SnackBarBehavior.floating,
+                                margin: EdgeInsets.only(bottom: 90, left: 16, right: 16),
+                                content: Text('Lengkapi nama, harga, dan satuan produk!'),
+                              ),
                             );
                             return;
                           }
@@ -508,9 +514,13 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
 
                           Navigator.pop(sheetContext);
 
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('✨ Produk "$name" berhasil diterbitkan ke Pasar Tani & tersimpan di Database!'),
+                              duration: const Duration(seconds: 2),
+                              behavior: SnackBarBehavior.floating,
+                              margin: const EdgeInsets.only(bottom: 90, left: 16, right: 16),
+                              content: Text('✨ Produk "$name" berhasil diterbitkan ke Pasar Tani!'),
                               backgroundColor: const Color(0xFF132E25),
                             ),
                           );
@@ -910,9 +920,12 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
               child: ElevatedButton.icon(
                 onPressed: () {
                   store.addToCart(product.id);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       duration: const Duration(seconds: 2),
+                      behavior: SnackBarBehavior.floating,
+                      margin: const EdgeInsets.only(bottom: 90, left: 16, right: 16),
                       content: Text('${product.name} ditambahkan ke keranjang.'),
                       action: SnackBarAction(
                         label: 'Lihat',
@@ -1108,8 +1121,12 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
                               onPressed: () {
                                 store.addToCart(product.id, quantity: quantity);
                                 Navigator.pop(sheetContext);
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
+                                    duration: const Duration(seconds: 2),
+                                    behavior: SnackBarBehavior.floating,
+                                    margin: const EdgeInsets.only(bottom: 90, left: 16, right: 16),
                                     content: Text('$quantity ${product.unit} ${product.name} masuk keranjang.'),
                                     action: SnackBarAction(
                                       label: 'Lihat',
