@@ -9,6 +9,7 @@ import '../services/bmkg_weather_service.dart';
 import '../services/app_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fx.dart';
+import '../services/firebase_service.dart';
 
 class BerandaScreen extends StatefulWidget {
   final Function(int)? onNavigateToTab;
@@ -28,6 +29,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   void initState() {
     super.initState();
     _loadBmkgWeather();
+    FirebaseService.seedInitialFirestoreCollections();
   }
 
   void _loadBmkgWeather() {
