@@ -231,7 +231,63 @@ class FirebaseService {
     }
   }
 
-  /// Otomatis membuat koleksi & data awal di Cloud Firestore agar Konsol tidak kosong
+  /// Menyimpan Hasil AI Diagnosa Penyakit ke Cloud Firestore ('riwayat_diagnosa')
+  static Future<void> syncDiagnosisToFirestore(Map<String, dynamic> diagnosisData) async {
+    await initializeFirebase();
+    try {
+      await firestore
+          .collection('riwayat_diagnosa')
+          .doc(diagnosisData['id'] as String)
+          .set(diagnosisData, SetOptions(merge: true));
+      debugPrint('Cloud Firestore: Diagnosis synced (${diagnosisData['id']})');
+    } catch (e) {
+      debugPrint('Firestore sync diagnosis notice: $e');
+    }
+  }
+
+  /// Menyimpan Catatan Aktivitas Lahan ke Cloud Firestore ('catatan_aktivitas')
+  static Future<void> syncActivityToFirestore(Map<String, dynamic> activityData) async {
+    await initializeFirebase();
+    try {
+      await firestore
+          .collection('catatan_aktivitas')
+          .doc(activityData['id'] as String)
+          .set(activityData, SetOptions(merge: true));
+      debugPrint('Cloud Firestore: Activity synced (${activityData['id']})');
+    } catch (e) {
+      debugPrint('Firestore sync activity notice: $e');
+    }
+  }
+
+  /// Menyimpan Pesanan & Status Pengiriman Kurir ke Cloud Firestore ('pesanan')
+  static Future<void> syncOrderToFirestore(Map<String, dynamic> orderData) async {
+    await initializeFirebase();
+    try {
+      await firestore
+          .collection('pesanan')
+          .doc(orderData['id'] as String)
+          .set(orderData, SetOptions(merge: true));
+      debugPrint('Cloud Firestore: Order synced (${orderData['id']})');
+    } catch (e) {
+      debugPrint('Firestore sync order notice: $e');
+    }
+  }
+
+  /// Menyimpan Notifikasi Aplikasi ke Cloud Firestore ('notifikasi')
+  static Future<void> syncNotificationToFirestore(Map<String, dynamic> notifData) async {
+    await initializeFirebase();
+    try {
+      await firestore
+          .collection('notifikasi')
+          .doc(notifData['id'] as String)
+          .set(notifData, SetOptions(merge: true));
+      debugPrint('Cloud Firestore: Notification synced (${notifData['id']})');
+    } catch (e) {
+      debugPrint('Firestore sync notification notice: $e');
+    }
+  }
+
+  /// Otomatis membuat koleksi & data awal di Cloud Firestore untuk seluruh 9 koleksi aplikasi
   static Future<void> seedInitialFirestoreCollections() async {
     try {
       // 1. Koleksi 'users'
@@ -291,7 +347,46 @@ class FirebaseService {
         'createdAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      debugPrint('Cloud Firestore: Initial collections seeded successfully.');
+      // 6. Koleksi 'riwayat_diagnosa'
+      await firestore.collection('riwayat_diagnosa').doc('diagnosa_sampel').set({
+        'id': 'diagnosa_sampel',
+        'cropName': 'Tomat Merah',
+        'diseaseName': 'Bercak Daun Alternaria',
+        'accuracyText': 'Akurasi 97.4%',
+        'severity': 'Sedang',
+        'diagnosedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      // 7. Koleksi 'catatan_aktivitas'
+      await firestore.collection('catatan_aktivitas').doc('aktivitas_sampel').set({
+        'id': 'aktivitas_sampel',
+        'title': 'Pemupukan NPK Ponska',
+        'description': 'Pemupukan lanjutan dosis 50 kg untuk lahan padi',
+        'date': DateTime.now().toIso8601String(),
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      // 8. Koleksi 'pesanan'
+      await firestore.collection('pesanan').doc('pesanan_sampel').set({
+        'id': 'pesanan_sampel',
+        'productName': 'Tomat Merah Segar Organik',
+        'totalPrice': 24000.0,
+        'courier': 'J&T Express',
+        'receiptNumber': 'JT9812038102',
+        'status': 'Dalam Pengiriman (On Delivery)',
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      // 9. Koleksi 'notifikasi'
+      await firestore.collection('notifikasi').doc('notif_sampel').set({
+        'id': 'notif_sampel',
+        'title': '📢 Pengingat Musim Tanam',
+        'message': 'Waktu ideal untuk pemupukan susulan lahan padi Anda!',
+        'isRead': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      debugPrint('Cloud Firestore: All 9 initial collections seeded successfully.');
     } catch (e) {
       debugPrint('Firestore seed notice: $e');
     }
