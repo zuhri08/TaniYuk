@@ -7,6 +7,7 @@ import 'data_lahan.dart';
 import 'catatan_aktivitas.dart';
 import 'konten_tersimpan.dart';
 import 'keamanan_akun.dart';
+import 'kelola_notifikasi.dart';
 import 'pusat_bantuan.dart';
 import '../awal/login_screen.dart';
 import '../services/app_store.dart';
@@ -230,6 +231,16 @@ class AkunScreen extends StatelessWidget {
         Reveal(
           delay: const Duration(milliseconds: 320),
           child: _group('Keamanan & Bantuan', [
+            _menuTile(
+              title: 'Kelola Notifikasi',
+              icon: Icons.notifications_none_rounded,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const KelolaNotifikasiScreen()),
+                );
+              },
+            ),
             _menuTile(
               title: 'Keamanan Akun',
               icon: Icons.shield_outlined,

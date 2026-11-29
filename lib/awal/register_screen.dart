@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart';
+import 'package:flutter/services.dart';
 import '../main_navigation.dart';
-import '../services/firebase_service.dart';
 import '../services/app_store.dart';
+import '../services/firebase_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/fx.dart';
+import '../widgets/taniyuk_logo.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -58,6 +62,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    if (!_agreeTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Harap menyetujui Syarat & Ketentuan serta Kebijakan Privasi.')),
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -66,8 +77,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await FirebaseService.registerUser(
         email: email,
         password: password,
-        name: name,
-        phone: phone,
       );
 
       if (!mounted) return;
@@ -116,261 +125,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  InputDecoration _decoration({
+    required String hint,
+    required IconData icon,
+    Widget? suffix,
+  }) {
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
+      prefixIcon: Icon(icon, color: AppColors.moss),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      border: border(Colors.grey.shade300),
+      enabledBorder: border(Colors.grey.shade200),
+      focusedBorder: border(AppColors.moss, 1.8),
+    );
+  }
+
+  static const TextStyle _labelStyle = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w700,
+    color: Color(0xFF374151),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: SafeArea(
+      backgroundColor: AppColors.cream,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Logo Header
-              Center(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF89D7B7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.eco_rounded,
-                        color: Color(0xFF132E25),
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'TaniYuk',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF132E25),
-                      ),
-                    ),
-                  ],
-                ),
+              _buildHero(),
+              Transform.translate(
+                offset: const Offset(0, -30),
+                child: _buildForm(),
               ),
-              const SizedBox(height: 24),
-
-              const Text(
-                'Bergabung dengan Kami',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F2937),
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Mulai langkah menuju pertanian yang lebih baik.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF6B7280),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Nama Lengkap
-              const Text(
-                'Nama Lengkap',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _nameController,
-                decoration: _inputDecoration('Masukkan nama lengkap', Icons.person_outline),
-              ),
-              const SizedBox(height: 14),
-
-              // Email
-              const Text(
-                'Email',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _emailController,
-                decoration: _inputDecoration('Masukkan alamat email', Icons.email_outlined),
-              ),
-              const SizedBox(height: 14),
-
-              // Nomor HP
-              const Text(
-                'Nomor HP',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: _inputDecoration('Masukkan nomor HP', Icons.phone_outlined),
-              ),
-              const SizedBox(height: 14),
-
-              // Kata Sandi
-              const Text(
-                'Kata Sandi',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  hintText: 'Buat kata sandi',
-                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-                  prefixIcon: const Icon(Icons.lock_outline, color: Colors.grey),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
-                    },
-                  ),
-                  filled: true,
-                  fillColor: const Color(0xFFF9FAFB),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14.0),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF132E25)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Terms & Conditions Checkbox
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Checkbox(
-                      value: _agreeTerms,
-                      activeColor: const Color(0xFF132E25),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      onChanged: (val) {
-                        setState(() {
-                          _agreeTerms = val ?? false;
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi TaniYuk.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF4B5563)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Register Button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: (_agreeTerms && !_isLoading) ? _onRegister : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF132E25),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Daftar',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Already have account
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Sudah punya akun? ',
-                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginScreen(),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      'Masuk',
-                      style: TextStyle(
-                        color: Color(0xFF132E25),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -378,25 +176,342 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-      prefixIcon: Icon(icon, color: Colors.grey),
-      filled: true,
-      fillColor: const Color(0xFFF9FAFB),
-      contentPadding: const EdgeInsets.symmetric(vertical: 14.0),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+  Widget _buildHero() {
+    return Stack(
+      children: [
+        const Positioned.fill(child: AuroraBackground()),
+        const Positioned.fill(child: LeafField(count: 9)),
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 24, 58),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: 'Kembali',
+                    ),
+                    Row(
+                      children: [
+                        const TaniYukLogo(size: 42, plate: true),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'TaniYuk',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                const Reveal(
+                  delay: Duration(milliseconds: 120),
+                  child: Text(
+                    'Bergabung dengan Kami',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Reveal(
+                  delay: Duration(milliseconds: 220),
+                  child: Text(
+                    'Mulai langkah menuju pertanian yang lebih baik.',
+                    style: TextStyle(fontSize: 14, color: Colors.white70),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildForm() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+      decoration: const BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Nama Lengkap
+          Reveal(
+            delay: const Duration(milliseconds: 150),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Nama Lengkap', style: _labelStyle),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  decoration: _decoration(
+                    hint: 'Masukkan nama lengkap',
+                    icon: Icons.person_outline,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Email
+          Reveal(
+            delay: const Duration(milliseconds: 200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Email', style: _labelStyle),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: _decoration(
+                    hint: 'contoh@email.com',
+                    icon: Icons.email_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Nomor HP
+          Reveal(
+            delay: const Duration(milliseconds: 250),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Nomor HP', style: _labelStyle),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: _decoration(
+                    hint: '08123456789',
+                    icon: Icons.phone_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Kata Sandi
+          Reveal(
+            delay: const Duration(milliseconds: 300),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Kata Sandi', style: _labelStyle),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) {
+                    if (!_isLoading) _onRegister();
+                  },
+                  decoration: _decoration(
+                    hint: 'Buat kata sandi (min. 6 karakter)',
+                    icon: Icons.lock_outline,
+                    suffix: IconButton(
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (child, anim) =>
+                            ScaleTransition(scale: anim, child: child),
+                        child: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          key: ValueKey<bool>(_obscurePassword),
+                          color: Colors.grey,
+                        ),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Terms Checkbox
+          Reveal(
+            delay: const Duration(milliseconds: 350),
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  _agreeTerms = !_agreeTerms;
+                });
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Checkbox(
+                        value: _agreeTerms,
+                        activeColor: AppColors.moss,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        onChanged: (val) {
+                          setState(() {
+                            _agreeTerms = val ?? false;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi TaniYuk.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFF4B5563),
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Register Button
+          Reveal(
+            delay: const Duration(milliseconds: 400),
+            child: _registerButton(),
+          ),
+          const SizedBox(height: 24),
+
+          // Already have account
+          Reveal(
+            delay: const Duration(milliseconds: 450),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Sudah punya akun? ',
+                  style: TextStyle(color: Color(0xFF6B7280), fontSize: 13.5),
+                ),
+                Pressable(
+                  onTap: () {
+                    if (Navigator.canPop(context)) {
+                      Navigator.pop(context);
+                    } else {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                      );
+                    }
+                  },
+                  scale: 0.94,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      'Masuk sekarang',
+                      style: TextStyle(
+                        color: AppColors.moss,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF132E25)),
+    );
+  }
+
+  Widget _registerButton() {
+    final bool active = _agreeTerms;
+    return Pressable(
+      onTap: _isLoading ? null : _onRegister,
+      scale: 0.97,
+      child: AnimatedOpacity(
+        opacity: _isLoading ? 0.8 : (active ? 1.0 : 0.7),
+        duration: const Duration(milliseconds: 200),
+        child: Container(
+          height: 54,
+          width: double.infinity,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              colors: active
+                  ? [AppColors.forestMid, AppColors.moss]
+                  : [Colors.grey.shade600, Colors.grey.shade500],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: AppColors.forestMid.withValues(alpha: 0.30),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : [],
+          ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: _isLoading
+                ? const SizedBox(
+                    key: ValueKey('loading'),
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Text(
+                    'Daftar Sekarang',
+                    key: ValueKey('label'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+          ),
+        ),
       ),
     );
   }

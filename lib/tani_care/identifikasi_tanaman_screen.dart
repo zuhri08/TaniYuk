@@ -96,46 +96,6 @@ class _IdentifikasiTanamanScreenState extends State<IdentifikasiTanamanScreen> {
       _historyList.insert(0, result);
     });
 
-    // Trigger REAL Top Status Bar Notification on OS / Browser
-    MediaPickerService.sendSystemNotification(
-      title: '🔔 TaniYuk AI Diagnosa Selesai',
-      body: 'Hasil: ${result.fullTitle} (${result.accuracyText}). Ketuk untuk rekomendasi.',
-    );
-
-    _showNotificationOverlay(result.fullTitle, result.accuracyText);
-  }
-
-  void _showNotificationOverlay(String title, String accuracy) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF132E25),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Row(
-          children: [
-            const Icon(Icons.notifications_active_rounded, color: Colors.amber, size: 28),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    '🔔 Notifikasi AI Dikirim ke HP!',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
-                  ),
-                  Text(
-                    'Diagnosa selesai: $title ($accuracy)',
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _showHistoryDetailModal(PlantDiagnosisResult item) {

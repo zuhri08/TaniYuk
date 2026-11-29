@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'login_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fx.dart';
+import '../widgets/taniyuk_logo.dart';
 
 class OnboardingItem {
   final String title;
@@ -190,16 +191,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       padding: const EdgeInsets.fromLTRB(24, 10, 20, 12),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-            ),
-            child: const Icon(Icons.eco_rounded, color: AppColors.lime, size: 20),
-          ),
+          const TaniYukLogo(size: 40, plate: true),
           const SizedBox(width: 10),
           const Text(
             'TaniYuk',

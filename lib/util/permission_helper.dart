@@ -67,30 +67,10 @@ class PermissionHelper {
                       Navigator.pop(dialogContext);
                       if (onGranted != null) onGranted();
 
-                      // Meminta izin/menampilkan notifikasi sistem bila tersedia.
+                      // Hanya dijalankan saat pengguna sendiri menekan "Izinkan".
                       MediaPickerService.sendSystemNotification(
-                        title: '🔔 TaniYuk Notifikasi Status Bar',
-                        body: 'Izin notifikasi aktif! Anda akan menerima update cuaca & harga pasar secara realtime.',
-                      );
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: const Color(0xFF132E25),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          content: Row(
-                            children: const [
-                              Icon(Icons.check_circle_rounded, color: Colors.white, size: 22),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Notifikasi diaktifkan. Izinkan juga di pengaturan browser bila diminta.',
-                                  style: TextStyle(fontSize: 13, color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        title: 'TaniYuk',
+                        body: 'Notifikasi diaktifkan.',
                       );
                     },
                     child: const Text(

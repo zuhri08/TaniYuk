@@ -7,6 +7,7 @@ import '../akun/pasar_tani.dart';
 import '../akun/notifikasi.dart';
 import '../services/bmkg_weather_service.dart';
 import '../services/app_store.dart';
+import '../services/notif_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fx.dart';
 import '../services/firebase_service.dart';
@@ -47,6 +48,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
     }
   }
 
+  void _openNotifikasi() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const NotifikasiScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
@@ -68,7 +76,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 children: [
                   _buildHeader(context, store),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
                     child: _buildContent(context),
                   ),
                 ],
@@ -81,61 +89,55 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   // ------------------------------------------------------------
-  //  HEADER: sapaan + cuaca di atas latar aurora
+  //  HEADER RINGKAS: sapaan + cuaca satu baris
   // ------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context, AppStore store) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
       child: Stack(
         children: [
           const Positioned.fill(child: AuroraBackground()),
-          const Positioned.fill(child: LeafField(count: 8)),
+          const Positioned.fill(child: LeafField(count: 6)),
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 12, 22),
+              padding: const EdgeInsets.fromLTRB(20, 6, 12, 18),
               child: Column(
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Reveal(
-                            from: const Offset(0, 0.3),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        'Halo, ${store.profile.name}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 23,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                        child: Reveal(
+                          from: const Offset(0, 0.3),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Halo, ${store.profile.name}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    const WavingHand(size: 22),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Semangat, hari baru untuk bertani!',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 13,
                                   ),
-                                ),
-                              ],
-                            ),
+                                  const SizedBox(width: 8),
+                                  const WavingHand(size: 21),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Semangat, hari baru untuk bertani!',
+                                style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -150,38 +152,44 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         onPressed: () {
                           setState(() => _refreshTurns += 1);
                           _refreshBmkgWeather();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              duration: Duration(seconds: 2),
-                              content: Text('Memperbarui data cuaca...'),
-                            ),
+                        },
+                      ),
+                      ListenableBuilder(
+                        listenable: NotifStore.instance,
+                        builder: (context, _) {
+                          final unread = NotifStore.instance.unreadCount;
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: 'Notifikasi',
+                                icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+                                onPressed: _openNotifikasi,
+                              ),
+                              // Penanda diam (tidak berkedip), hanya ada jika ada yang belum dibaca.
+                              if (unread > 0)
+                                Positioned(
+                                  right: 11,
+                                  top: 11,
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      width: 9,
+                                      height: 9,
+                                      decoration: BoxDecoration(
+                                        color: Colors.redAccent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: AppColors.forestMid, width: 1.5),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           );
                         },
                       ),
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (context) => const NotifikasiScreen()),
-                              );
-                            },
-                          ),
-                          const Positioned(
-                            right: 4,
-                            top: 6,
-                            child: IgnorePointer(
-                              child: PulseDot(color: Colors.redAccent, size: 8),
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FutureBuilder<BmkgWeatherData>(
@@ -321,7 +329,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Menghubungkan ke API BMKG...',
+            'Menghubungkan ke BMKG...',
             style: TextStyle(color: Colors.white70, fontSize: 12.5),
           ),
         ],
@@ -367,7 +375,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
           const PulseDot(color: Color(0xFF1B8A3F), size: 6),
           const SizedBox(width: 2),
           Text(
-            live ? 'API BMKG Realtime' : 'Data BMKG Terkini',
+            live ? 'BMKG Realtime' : 'Data BMKG Terkini',
             style: const TextStyle(
               color: AppColors.forest,
               fontSize: 11,
@@ -380,7 +388,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
   }
 
   // ------------------------------------------------------------
-  //  ISI: banner pupuk, grid fitur, rekomendasi BMKG
+  //  ISI: kartu fitur (di atas), banner pupuk, pemberitahuan
   // ------------------------------------------------------------
 
   Widget _buildContent(BuildContext context) {
@@ -389,7 +397,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
       children: [
         // Banner Cari Pupuk
         Reveal(
-          delay: const Duration(milliseconds: 150),
+          delay: const Duration(milliseconds: 100),
           child: Pressable(
             scale: 0.97,
             onTap: () {
@@ -413,7 +421,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 borderRadius: BorderRadius.circular(22),
                 child: SheenSweep(
                   child: Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
                         colors: [AppColors.moss, AppColors.forestMid],
@@ -461,26 +469,24 @@ class _BerandaScreenState extends State<BerandaScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 28),
-
+        const SizedBox(height: 22),
         const Text(
           'Teman Bertanimu',
           style: TextStyle(
-            fontSize: 20,
+            fontSize: 19,
             fontWeight: FontWeight.w800,
             color: AppColors.forestMid,
           ),
         ),
-        const SizedBox(height: 14),
-
-        // Grid fitur (6 item), muncul berurutan
+        const SizedBox(height: 12),
         GridView.count(
           shrinkWrap: true,
+          padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 3,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: 0.9,
+          childAspectRatio: 0.95,
           children: [
             _featureItem(
               0,
@@ -553,7 +559,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
+
+        _buildNotifications(),
+        const SizedBox(height: 22),
 
         // Rekomendasi pertanian BMKG
         FutureBuilder<BmkgWeatherData>(
@@ -562,7 +571,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
             final weather = snapshot.data ??
                 BmkgWeatherData.fallback(location: _selectedLocation);
             return Reveal(
-              delay: const Duration(milliseconds: 700),
+              delay: const Duration(milliseconds: 800),
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -619,6 +628,184 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
+  // ------------------------------------------------------------
+  //  PEMBERITAHUAN (3 terbaru, hanya di dalam aplikasi)
+  // ------------------------------------------------------------
+
+  Widget _buildNotifications() {
+    return ListenableBuilder(
+      listenable: NotifStore.instance,
+      builder: (context, _) {
+        final store = NotifStore.instance;
+        final items = store.visibleItems.take(3).toList();
+        final unread = store.unreadCount;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Pemberitahuan',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.forestMid,
+                  ),
+                ),
+                if (unread > 0) ...[
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.moss,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$unread baru',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                Pressable(
+                  onTap: _openNotifikasi,
+                  scale: 0.94,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      'Lihat semua',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.moss,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (items.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: AppShadows.card,
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.notifications_off_outlined, color: AppColors.moss),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Tidak ada pemberitahuan. Semua tenang.',
+                        style: TextStyle(fontSize: 13, color: Color(0xFF4B5563)),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              for (int i = 0; i < items.length; i++)
+                Reveal(
+                  key: ObjectKey(items[i]),
+                  delay: Duration(milliseconds: 600 + i * 90),
+                  from: const Offset(0, 0.15),
+                  child: _notifTile(items[i]),
+                ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _notifTile(NotifikasiItem item) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Pressable(
+        scale: 0.98,
+        onTap: () {
+          NotifStore.instance.markRead(item);
+          _openNotifikasi();
+        },
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: AppShadows.card,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: item.color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(item.icon, color: item.color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.forestMid,
+                            ),
+                          ),
+                        ),
+                        if (item.isNew)
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(left: 6),
+                            decoration: const BoxDecoration(
+                              color: AppColors.moss,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF4B5563), height: 1.3),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.time,
+                      style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _featureItem(
     int index, {
     required String title,
@@ -628,13 +815,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
     required VoidCallback onTap,
   }) {
     return Reveal(
-      delay: Duration(milliseconds: 300 + index * 80),
+      delay: Duration(milliseconds: 200 + index * 70),
       from: const Offset(0, 0.25),
       child: Pressable(
         onTap: onTap,
         scale: 0.93,
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(22),
@@ -655,7 +842,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                 ),
                 child: Icon(icon, color: iconColor, size: 24),
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: 8),
               Text(
                 title,
                 textAlign: TextAlign.center,

@@ -5,7 +5,6 @@ import 'peluang/peluang_screen.dart';
 import 'tani_care/tani_care_screen.dart';
 import 'ruang_tani/ruang_tani_screen.dart';
 import 'akun/akun_screen.dart';
-import 'util/permission_helper.dart';
 import 'theme/app_theme.dart';
 import 'widgets/fx.dart';
 
@@ -29,15 +28,6 @@ class _MainNavigationState extends State<MainNavigation>
       CurvedAnimation(parent: _fade, curve: Curves.easeOut);
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Request Notification Permission on App Startup (like system dialog screenshot)
-      PermissionHelper.requestNotificationPermission(context);
-    });
-  }
-
-  @override
   void dispose() {
     _fade.dispose();
     super.dispose();
@@ -46,6 +36,7 @@ class _MainNavigationState extends State<MainNavigation>
   void _onTabTapped(int index) {
     if (index == _currentIndex) return;
     HapticFeedback.selectionClick();
+    ScaffoldMessenger.of(context).clearSnackBars();
     setState(() {
       _currentIndex = index;
     });

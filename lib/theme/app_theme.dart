@@ -141,6 +141,7 @@ class AppTheme {
         backgroundColor: AppColors.forestMid,
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
         shape: shape14,
+        dismissDirection: DismissDirection.horizontal,
       ),
     );
   }

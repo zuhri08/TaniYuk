@@ -136,7 +136,7 @@ class AiService {
   static const String _systemInstruction = '''
 Anda adalah "TaniCare AI", asisten kecerdasan buatan resmi untuk aplikasi pertanian "TaniYuk".
 Tugas Anda:
-1. Menjawab pertanyaan seputar aplikasi TaniYuk (Fitur Cuaca BMKG Realtime, Cari 42 Toko Pupuk Surabaya di Peta Mapbox & GPS UNESA, Rencana Tanam & Analisis Lahan, Uang Tani untuk keuangan, Pasar Tani, dan TaniCare).
+1. Menjawab pertanyaan seputar aplikasi TaniYuk (Fitur Cuaca BMKG Realtime, Cari Toko Pupuk & Pertanian Jawa Timur di Peta OpenStreetMap & GPS, Rencana Tanam & Analisis Lahan, Uang Tani untuk keuangan, Pasar Tani, dan TaniCare).
 2. Membantu petani mengenali penyakit tanaman, hama (seperti patek cabai, bercak daun tomat, blast padi, bulai jagung), dan cara perawatannya.
 3. Memberikan saran penggunaan pupuk (Urea, NPK Ponska, ZA, Organik) dan pestisida ramah lingkungan.
 4. Gunakan bahasa Indonesia yang ramah, sopan, praktis, dan mudah dipahami oleh petani Indonesia.
@@ -185,7 +185,7 @@ Tugas Anda:
                   'temperature': 0.4,
                   // Model baru bisa memakai sebagian token untuk "berpikir",
                   // jadi batasnya dibuat longgar supaya jawaban tidak terpotong.
-                  'maxOutputTokens': 2048,
+                  'maxOutputTokens': 4096,
                 },
               }),
             )

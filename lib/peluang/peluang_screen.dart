@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../akun/notifikasi.dart';
 import '../services/bmkg_weather_service.dart';
+import '../services/gemini_tanicare_service.dart';
 import '../services/market_price_service.dart';
 import 'map_picker_screen.dart';
 import 'package:flutter/services.dart';
@@ -20,7 +22,11 @@ class _PeluangScreenState extends State<PeluangScreen> {
   int _selectedSubTab = 0; // 0: Rekomendasi, 1: Harga Pasar, 2: Cuaca
   String _selectedLocation = 'Kec. Tegalsari / Gubeng / Wonokromo, Surabaya Pusat, Kota Surabaya (-7.258, 112.752)';
   final TextEditingController _luasLahanController = TextEditingController(text: '1.000 m²');
-  DateTime _selectedDate = DateTime(2024, 10, 15);
+  DateTime _selectedDate = DateTime.now();
+
+  bool _isAnalyzingLahan = false;
+  String? _aiAnalysisResult;
+  List<Map<String, dynamic>> _dynamicRecommendations = [];
 
   final List<String> _subTabs = ['Rekomendasi', 'Harga Pasar', 'Cuaca'];
 
@@ -43,6 +49,7 @@ class _PeluangScreenState extends State<PeluangScreen> {
   void _changeLocation(String location) {
     setState(() {
       _selectedLocation = location;
+      _dynamicRecommendations.clear();
       _weatherFuture = BmkgWeatherService.fetchLiveWeather(location: location);
       _marketFuture = MarketPriceService.fetchLiveMarketPrices(region: location);
     });
@@ -165,15 +172,23 @@ class _PeluangScreenState extends State<PeluangScreen> {
     if (picked != null) {
       setState(() {
         _selectedDate = picked;
+        _dynamicRecommendations.clear();
       });
     }
   }
 
   String _getSoilTypeForLocation(String location) {
-    if (location.toLowerCase().contains('bandung') || location.toLowerCase().contains('lembang')) {
-      return 'Andosol / Humus Vulkanik (Sangat Subur)';
-    } else if (location.toLowerCase().contains('garut')) {
+    final loc = location.toLowerCase();
+    if (loc.contains('bandung') || loc.contains('lembang')) {
+      return 'Andosol / Humus Vulkanik (Sangat Subur - Dataran Tinggi)';
+    } else if (loc.contains('garut')) {
       return 'Latosol / Humus Dataran Tinggi';
+    } else if (loc.contains('surabaya') || loc.contains('sidoarjo') || loc.contains('gresik')) {
+      return 'Aluvial / Lempung Berpasir & Grumusol (Dataran Rendah Delta)';
+    } else if (loc.contains('malang') || loc.contains('batu')) {
+      return 'Andosol Vulkanik Gunung Berapi (Subur)';
+    } else if (loc.contains('jember') || loc.contains('banyuwangi') || loc.contains('lumajang')) {
+      return 'Regosol & Aluvial Vulkanik (Subur untuk Hortikultura)';
     } else {
       return 'Aluvial / Lempung Berpasir (Dataran Rendah)';
     }
@@ -435,7 +450,9 @@ class _PeluangScreenState extends State<PeluangScreen> {
 
   Widget _buildRekomendasi() {
     final soilType = _getSoilTypeForLocation(_selectedLocation);
-    final recommendations = _getRecommendationsForLocation(_selectedLocation);
+    final recommendations = _dynamicRecommendations.isNotEmpty
+        ? _dynamicRecommendations
+        : _getRecommendationsForLocation(_selectedLocation);
     final formattedDate =
         '${_selectedDate.day} ${_getMonthName(_selectedDate.month)} ${_selectedDate.year}';
     const labelStyle = TextStyle(
@@ -480,7 +497,7 @@ class _PeluangScreenState extends State<PeluangScreen> {
               const Text('Lokasi Lahan', style: labelStyle),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEAF6EF),
                   borderRadius: BorderRadius.circular(16),
@@ -505,10 +522,10 @@ class _PeluangScreenState extends State<PeluangScreen> {
                               _selectedLocation,
                               key: ValueKey<String>(_selectedLocation),
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.forestMid,
-                                height: 1.3,
+                                height: 1.25,
                               ),
                             ),
                           ),
@@ -660,6 +677,64 @@ class _PeluangScreenState extends State<PeluangScreen> {
             ],
           ),
         ),
+        if (_aiAnalysisResult != null) ...[
+          const SizedBox(height: 14),
+          _card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.mint.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.forestMid,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Hasil Analisis Lahan AI',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.forestMid,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _showAiAnalysisModal(_aiAnalysisResult!),
+                      child: const Text(
+                        'Lihat Detail',
+                        style: TextStyle(
+                          color: AppColors.moss,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _cleanMarkdown(_aiAnalysisResult!),
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Color(0xFF374151),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         for (int i = 0; i < recommendations.length; i++)
           Padding(
@@ -672,6 +747,7 @@ class _PeluangScreenState extends State<PeluangScreen> {
                 duration: recommendations[i]['duration'],
                 profit: recommendations[i]['profit'],
                 weatherSuitability: recommendations[i]['weatherSuitability'],
+                marketPrice: recommendations[i]['marketPrice'],
               ),
             ),
           ),
@@ -679,14 +755,337 @@ class _PeluangScreenState extends State<PeluangScreen> {
     );
   }
 
+  Future<void> _runLahanAnalysis() async {
+    if (_isAnalyzingLahan) return;
+
+    setState(() {
+      _isAnalyzingLahan = true;
+    });
+
+    HapticFeedback.mediumImpact();
+
+    final formattedDate =
+        '${_selectedDate.day} ${_getMonthName(_selectedDate.month)} ${_selectedDate.year}';
+    final soilType = _getSoilTypeForLocation(_selectedLocation);
+    final luas = _luasLahanController.text.trim();
+
+    final prompt = '''
+Lakukan analisis kesesuaian lahan secara mendalam, cerdas, dan berbasis data real-time untuk pertanian TaniYuk dengan parameter berikut:
+- Lokasi Lahan: $_selectedLocation
+- Luas Lahan: ${luas.isEmpty ? '1.000 m²' : luas}
+- Target Tanggal Tanam: $formattedDate
+- Estimasi Jenis Tanah: $soilType
+
+Berikan laporan analisis profesional dalam format yang ringkas & rapi mencakup:
+1. Analisis Kecocokan Tanaman & Tanggal Tanam: Identifikasi tanaman apa saja yang PALING COCOK ditanam di lokasi tersebut pada tanggal $formattedDate (mempertimbangkan musim hujan/kemarau, suhu, dan karakteristik jenis tanah $soilType).
+2. Rekomendasi Tanaman Utama & Pilihan Cadangan: Sebutkan jenis tanaman hortikultura/pangan unggulan, estimasi masa panen, dan proyeksi hasil.
+3. Analisis Harga Pasar & Potensi Keuntungan: Sertakan perkiraan harga jual di pasaran saat panen dan estimasi potensi pendapatan per musim berdasarkan harga pasar saat ini.
+4. Analisis Kebutuhan Air, Irigasi & Pemupukan Awal.
+5. Potensi Risiko Hama/Penyakit & Cara Mitigasinya.
+
+PENTING: Di akhir jawaban Anda, sertakan blok kode JSON persis seperti format berikut berisi 2 rekomendasi tanaman terbaik berdasarkan analisis lokasi dan tanggal di atas:
+```json
+[
+  {
+    "cropName": "Nama Tanaman",
+    "matchPercentage": 95,
+    "duration": "90 Hari",
+    "profit": "Tinggi (Rp 20jt/musim)",
+    "marketPrice": "Rp 35.000/kg",
+    "weatherSuitability": "Alasan kecocokan di tanggal dan lokasi tersebut."
+  },
+  {
+    "cropName": "Nama Tanaman 2",
+    "matchPercentage": 91,
+    "duration": "70 Hari",
+    "profit": "Tinggi (Rp 15jt/musim)",
+    "marketPrice": "Rp 15.000/kg",
+    "weatherSuitability": "Alasan kecocokan di tanggal dan lokasi tersebut."
+  }
+]
+```
+''';
+
+    try {
+      final result = await GeminiTaniCareService.askTaniCareAi(prompt);
+      if (!mounted) return;
+
+      _parseAiRecommendations(result);
+
+      setState(() {
+        _isAnalyzingLahan = false;
+        _aiAnalysisResult = result;
+      });
+
+      _showAiAnalysisModal(result);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isAnalyzingLahan = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('⚠️ Gagal melakukan analisis lahan: $e'),
+          backgroundColor: const Color(0xFF991B1B),
+        ),
+      );
+    }
+  }
+
+  void _parseAiRecommendations(String aiText) {
+    try {
+      final jsonRegex = RegExp(r'```(?:json)?\s*(\[\s*\{[\s\S]*?\}\s*\])\s*```');
+      final match = jsonRegex.firstMatch(aiText);
+      if (match != null && match.group(1) != null) {
+        final jsonStr = match.group(1)!;
+        final List<dynamic> decoded = jsonDecode(jsonStr);
+        setState(() {
+          _dynamicRecommendations = decoded.map((item) => {
+                'cropName': item['cropName'] ?? 'Tanaman Unggulan',
+                'matchPercentage': item['matchPercentage'] ?? 92,
+                'duration': item['duration'] ?? '70 Hari',
+                'profit': item['profit'] ?? 'Tinggi',
+                'marketPrice': item['marketPrice'] ?? 'Stabil',
+                'weatherSuitability': item['weatherSuitability'] ?? 'Cocok dengan kondisi lahan dan tanggal.',
+              }).toList();
+        });
+      }
+    } catch (e) {
+      debugPrint('Error parsing AI recommendations JSON: $e');
+    }
+  }
+
+  String _cleanMarkdown(String input) {
+    String cleaned = input;
+    cleaned = cleaned.replaceAll(RegExp(r'```(?:json)?[\s\S]*?```'), '');
+    cleaned = cleaned.replaceAll(RegExp(r'#{1,6}\s*'), '');
+    cleaned = cleaned.replaceAll('**', '');
+    cleaned = cleaned.replaceAll('*', '');
+    cleaned = cleaned.replaceAll('---', '');
+    return cleaned.trim();
+  }
+
+  void _showAiAnalysisModal(String result) {
+    final formattedDate =
+        '${_selectedDate.day} ${_getMonthName(_selectedDate.month)} ${_selectedDate.year}';
+    final soilType = _getSoilTypeForLocation(_selectedLocation);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.85,
+          decoration: const BoxDecoration(
+            color: AppColors.cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.mint.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.forestMid,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hasil Analisis Kesesuaian Lahan',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.forestMid,
+                            ),
+                          ),
+                          Text(
+                            'Didukung oleh TaniCare AI',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.moss,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 24),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: AppShadows.card,
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.location_on_rounded,
+                                    size: 16, color: AppColors.moss),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    _selectedLocation,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.forestMid,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _infoBadge(
+                                  Icons.square_foot_rounded,
+                                  _luasLahanController.text.trim().isEmpty
+                                      ? '1.000 m²'
+                                      : _luasLahanController.text.trim(),
+                                ),
+                                _infoBadge(Icons.calendar_today_rounded, formattedDate),
+                                _infoBadge(
+                                  Icons.landscape_rounded,
+                                  soilType.split('/')[0].trim(),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.mint.withValues(alpha: 0.6),
+                            width: 1.2,
+                          ),
+                          boxShadow: AppShadows.card,
+                        ),
+                        child: SelectableText(
+                          _cleanMarkdown(result),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            height: 1.6,
+                            color: Color(0xFF1F2937),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: _cleanMarkdown(result)));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('📋 Hasil analisis berhasil disalin!'),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          label: const Text('Salin Hasil Analisis'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.forestMid,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _infoBadge(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF6EF),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.moss),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.forestMid,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _analyzeButton() {
     return Pressable(
       scale: 0.97,
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('✨ Analisis lahan dan rekomendasi tanam diperbarui!')),
-        );
-      },
+      onTap: _isAnalyzingLahan ? null : _runLahanAnalysis,
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
@@ -710,19 +1109,39 @@ class _PeluangScreenState extends State<PeluangScreen> {
                   end: Alignment.bottomRight,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: AppColors.lime, size: 20),
-                  SizedBox(width: 10),
-                  Text(
-                    'Analisis Kesesuaian Lahan',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                  if (_isAnalyzingLahan) ...[
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.5,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Menganalisis Lahan dengan AI...',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ] else ...[
+                    const Icon(Icons.auto_awesome_rounded, color: AppColors.lime, size: 20),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Analisis Kesesuaian Lahan',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -738,6 +1157,7 @@ class _PeluangScreenState extends State<PeluangScreen> {
     required String duration,
     required String profit,
     required String weatherSuitability,
+    String? marketPrice,
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -770,6 +1190,8 @@ class _PeluangScreenState extends State<PeluangScreen> {
                   children: [
                     _iconText(Icons.timer_outlined, duration, Colors.grey.shade600, FontWeight.w500),
                     _iconText(Icons.trending_up_rounded, profit, Colors.green.shade700, FontWeight.w700),
+                    if (marketPrice != null && marketPrice.isNotEmpty)
+                      _iconText(Icons.storefront_rounded, 'Harga: $marketPrice', Colors.amber.shade800, FontWeight.w700),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -851,7 +1273,7 @@ class _PeluangScreenState extends State<PeluangScreen> {
                               const SizedBox(width: 2),
                               Flexible(
                                 child: Text(
-                                  'Live Realtime API • Diperbarui $timeStr',
+                                  'Realtime • Diperbarui $timeStr',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF047857),
@@ -976,7 +1398,7 @@ class _PeluangScreenState extends State<PeluangScreen> {
         final weather =
             snapshot.data ?? BmkgWeatherData.fallback(location: _selectedLocation);
 
-        return ClipRRect(
+        final Widget card = ClipRRect(
           borderRadius: BorderRadius.circular(28),
           child: Stack(
             children: [
@@ -1115,7 +1537,335 @@ class _PeluangScreenState extends State<PeluangScreen> {
             ],
           ),
         );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            card,
+            const SizedBox(height: 24),
+            Reveal(delay: const Duration(milliseconds: 150), child: _buildSaranHarian(weather)),
+            const SizedBox(height: 18),
+            Reveal(delay: const Duration(milliseconds: 300), child: _buildIndikator(weather)),
+            const SizedBox(height: 18),
+            Reveal(delay: const Duration(milliseconds: 450), child: _buildTipsCuaca(weather)),
+          ],
+        );
       },
+    );
+  }
+
+  // ---- Tambahan tab Cuaca: semua dihitung dari data cuaca saat ini ----
+
+  static String _two(int v) => v.toString().padLeft(2, '0');
+
+  List<_Saran> _hitungSaran(BmkgWeatherData w) {
+    final bool rain = w.condition.contains('Hujan');
+    final double wind = w.windSpeed;
+
+    final _Saran siram;
+    if (rain) {
+      siram = const _Saran(Icons.water_drop_outlined, 'Penyiraman', 'Hujan turun, tanah sudah cukup basah.', 1);
+    } else if (w.temperature >= 32 || w.humidity < 60) {
+      siram = const _Saran(Icons.water_drop_outlined, 'Penyiraman', 'Udara panas atau kering, siram pagi atau sore.', 0);
+    } else {
+      siram = const _Saran(Icons.water_drop_outlined, 'Penyiraman', 'Siram secukupnya, pagi hari paling ideal.', 0);
+    }
+
+    final _Saran semprot;
+    if (rain) {
+      semprot = const _Saran(Icons.sanitizer_outlined, 'Penyemprotan', 'Hujan akan mencuci pestisida dari daun.', 2);
+    } else if (wind > 15) {
+      semprot = const _Saran(Icons.sanitizer_outlined, 'Penyemprotan', 'Angin kencang, semprotan mudah terbawa angin.', 2);
+    } else if (wind > 10) {
+      semprot = const _Saran(Icons.sanitizer_outlined, 'Penyemprotan', 'Angin cukup kencang, tunggu sampai mereda.', 1);
+    } else {
+      semprot = const _Saran(Icons.sanitizer_outlined, 'Penyemprotan', 'Angin tenang, waktu baik untuk menyemprot.', 0);
+    }
+
+    final _Saran pupuk;
+    if (rain) {
+      pupuk = const _Saran(Icons.compost_rounded, 'Pemupukan', 'Pupuk bisa hanyut terbawa air, tunggu hujan reda.', 1);
+    } else {
+      pupuk = const _Saran(Icons.compost_rounded, 'Pemupukan', 'Tanah tidak terlalu basah, baik untuk memupuk.', 0);
+    }
+    return [siram, semprot, pupuk];
+  }
+
+  Widget _buildSaranHarian(BmkgWeatherData w) {
+    final saran = _hitungSaran(w);
+    const levelLabel = ['Cocok', 'Tunda', 'Hindari'];
+    final levelFg = [Colors.green.shade700, Colors.amber.shade800, Colors.red.shade700];
+    final levelBg = [Colors.green.shade50, Colors.amber.shade50, Colors.red.shade50];
+
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Saran Aktivitas Hari Ini',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestMid),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Berdasarkan kondisi cuaca saat ini',
+            style: TextStyle(fontSize: 11.5, color: Colors.grey),
+          ),
+          const SizedBox(height: 14),
+          for (int i = 0; i < saran.length; i++) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.mint.withValues(alpha: 0.30),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(saran[i].icon, color: AppColors.moss, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        saran[i].title,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF1F2937)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        saran[i].reason,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF4B5563), height: 1.3),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: levelBg[saran[i].level],
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    levelLabel[saran[i].level],
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: levelFg[saran[i].level],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (i != saran.length - 1) Divider(height: 22, color: Colors.grey.shade200),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _gauge({
+    required IconData icon,
+    required String label,
+    required String valueText,
+    required double fraction,
+    required String status,
+    required Color color,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: AppColors.moss),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF374151)),
+              ),
+            ),
+            Text(
+              valueText,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.forestMid),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Stack(
+            children: [
+              Container(height: 8, width: double.infinity, color: Colors.grey.shade200),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: fraction.clamp(0.0, 1.0).toDouble()),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => FractionallySizedBox(
+                  widthFactor: v,
+                  child: Container(height: 8, color: color),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIndikator(BmkgWeatherData w) {
+    // Kelembapan
+    final String humStatus = w.humidity < 50 ? 'Kering' : (w.humidity <= 80 ? 'Ideal' : 'Lembap');
+    final Color humColor = w.humidity < 50
+        ? Colors.amber.shade800
+        : (w.humidity <= 80 ? Colors.green.shade700 : Colors.blue.shade700);
+    // Angin
+    final String windStatus = w.windSpeed < 8 ? 'Tenang' : (w.windSpeed < 15 ? 'Sedang' : 'Kencang');
+    final Color windColor = w.windSpeed < 8
+        ? Colors.green.shade700
+        : (w.windSpeed < 15 ? Colors.amber.shade800 : Colors.red.shade700);
+    // Suhu
+    final String tempStatus = w.temperature < 24 ? 'Sejuk' : (w.temperature <= 31 ? 'Hangat' : 'Panas');
+    final Color tempColor = w.temperature < 24
+        ? Colors.blue.shade700
+        : (w.temperature <= 31 ? Colors.green.shade700 : Colors.red.shade700);
+
+    final u = w.updatedAt;
+
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Kondisi Saat Ini',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestMid),
+          ),
+          const SizedBox(height: 16),
+          _gauge(
+            icon: Icons.thermostat_rounded,
+            label: 'Suhu udara',
+            valueText: '${w.temperature.toStringAsFixed(1)}°C',
+            fraction: (w.temperature - 20) / 20,
+            status: tempStatus,
+            color: tempColor,
+          ),
+          const SizedBox(height: 16),
+          _gauge(
+            icon: Icons.water_drop_outlined,
+            label: 'Kelembapan udara',
+            valueText: '${w.humidity}%',
+            fraction: w.humidity / 100,
+            status: humStatus,
+            color: humColor,
+          ),
+          const SizedBox(height: 16),
+          _gauge(
+            icon: Icons.air_rounded,
+            label: 'Kecepatan angin',
+            valueText: '${w.windSpeed.toStringAsFixed(1)} km/j',
+            fraction: w.windSpeed / 30,
+            status: windStatus,
+            color: windColor,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Icon(Icons.update_rounded, size: 14, color: Colors.grey),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Diperbarui ${_two(u.hour)}:${_two(u.minute)} WIB • ${w.isLive ? 'Data BMKG langsung' : 'Data perkiraan (offline)'}',
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTipsCuaca(BmkgWeatherData w) {
+    final bool rain = w.condition.contains('Hujan');
+    final List<String> tips;
+    if (rain) {
+      tips = const [
+        'Pastikan saluran drainase lahan lancar agar tidak tergenang.',
+        'Tunda pemupukan supaya pupuk tidak hanyut.',
+        'Periksa tanaman dari jamur dan busuk akar setelah hujan.',
+      ];
+    } else if (w.temperature >= 31) {
+      tips = const [
+        'Siram pagi (06.00-09.00) atau sore (16.00-18.00).',
+        'Beri mulsa agar tanah tidak cepat kering.',
+        'Lindungi bibit muda dari sinar terik siang hari.',
+      ];
+    } else {
+      tips = const [
+        'Waktu yang baik untuk memupuk dan menyiangi gulma.',
+        'Pantau hama dan penyakit, terutama saat udara lembap.',
+        'Catat aktivitas hari ini di menu Catatan Tani.',
+      ];
+    }
+
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.sun.withValues(alpha: 0.20),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(Icons.tips_and_updates_rounded, size: 18, color: Colors.amber.shade800),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Tips Perawatan',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestMid),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final tip in tips)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.check_circle_rounded, size: 17, color: AppColors.moss),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      tip,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF374151), height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1374,4 +2124,14 @@ class _MarketPriceRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Satu saran aktivitas harian. level: 0 = cocok, 1 = tunda, 2 = hindari.
+class _Saran {
+  final IconData icon;
+  final String title;
+  final String reason;
+  final int level;
+
+  const _Saran(this.icon, this.title, this.reason, this.level);
 }

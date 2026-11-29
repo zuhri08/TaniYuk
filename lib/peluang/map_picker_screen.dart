@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../services/geocoding_places_service.dart';
 
 class MapPickerScreen extends StatefulWidget {
   final LatLng initialCenter;
@@ -13,66 +14,40 @@ class MapPickerScreen extends StatefulWidget {
 class _MapPickerScreenState extends State<MapPickerScreen> {
   late final MapController _mapController;
   late LatLng _currentCenter;
+  String _fetchedAddress = '';
+  bool _isLoadingAddress = false;
 
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
     _currentCenter = widget.initialCenter;
+    _fetchAddress(_currentCenter);
   }
 
-  String _getDetailedAddress(LatLng point) {
-    final lat = point.latitude;
-    final lon = point.longitude;
-
-    // Strict Surabaya districts mapping
-    String zona = '';
-    String kecamatan = '';
-
-    if (lat > -7.24) {
-      if (lon < 112.73) {
-        zona = 'Surabaya Utara';
-        kecamatan = 'Kec. Krembangan / Pabean Cantian / Semampir';
-      } else if (lon < 112.77) {
-        zona = 'Surabaya Pusat / Utara';
-        kecamatan = 'Kec. Genteng / Simokerto / Kenjeran';
-      } else {
-        zona = 'Surabaya Timur';
-        kecamatan = 'Kec. Mulyorejo / Bulak / Kenjeran';
-      }
-    } else if (lat > -7.30) {
-      if (lon < 112.72) {
-        zona = 'Surabaya Barat';
-        kecamatan = 'Kec. Tandes / Sukomanunggal / Asemrowo';
-      } else if (lon < 112.76) {
-        zona = 'Surabaya Pusat';
-        kecamatan = 'Kec. Tegalsari / Gubeng / Wonokromo';
-      } else {
-        zona = 'Surabaya Timur';
-        kecamatan = 'Kec. Sukolilo / Tambaksari / Rungkut';
-      }
-    } else {
-      if (lon < 112.71) {
-        zona = 'Surabaya Barat';
-        kecamatan = 'Kec. Lakarsantri / Pakal / Benowo';
-      } else if (lon < 112.75) {
-        zona = 'Surabaya Selatan';
-        kecamatan = 'Kec. Wiyung / Karang Pilang / Gayungan / Jambangan';
-      } else {
-        zona = 'Surabaya Timur / Selatan';
-        kecamatan = 'Kec. Gunung Anyar / Rungkut / Tenggilis Mejoyo';
-      }
+  void _fetchAddress(LatLng point) async {
+    setState(() => _isLoadingAddress = true);
+    final addr = await GeocodingPlacesService.reverseGeocode(
+      lat: point.latitude,
+      lon: point.longitude,
+    );
+    if (mounted) {
+      setState(() {
+        _fetchedAddress = addr;
+        _isLoadingAddress = false;
+      });
     }
-    return '$kecamatan, $zona, Kota Surabaya, Jawa Timur';
   }
 
   @override
   Widget build(BuildContext context) {
-    final detailedAddress = _getDetailedAddress(_currentCenter);
+    final displayAddress = _fetchedAddress.isNotEmpty
+        ? _fetchedAddress
+        : 'Lokasi (${_currentCenter.latitude.toStringAsFixed(3)}, ${_currentCenter.longitude.toStringAsFixed(3)})';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pilih Lokasi Lahan di Surabaya', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text('Pilih Lokasi Lahan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF2C5E4A),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -87,9 +62,12 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                 flags: InteractiveFlag.all,
               ),
               onPositionChanged: (position, hasGesture) {
-                setState(() {
-                  _currentCenter = position.center;
-                });
+                if (position.center != null) {
+                  setState(() {
+                    _currentCenter = position.center!;
+                  });
+                  _fetchAddress(position.center!);
+                }
               },
             ),
             children: [
@@ -107,7 +85,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               child: Icon(Icons.location_on_rounded, color: Colors.redAccent, size: 48),
             ),
           ),
-          // Bottom Confirmation Card strictly for Surabaya
+          // Bottom Confirmation Card
           Positioned(
             left: 16,
             right: 16,
@@ -128,17 +106,24 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Detail Lokasi Surabaya:', style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(4)),
-                        child: Text('Area Surabaya', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade700)),
-                      ),
+                      const Text('Detail Lokasi Peta:', style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold)),
+                      if (_isLoadingAddress)
+                        const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2C5E4A)),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(4)),
+                          child: Text('GPS Terpilih', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade700)),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    detailedAddress,
+                    displayAddress,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF132E25), height: 1.3),
                   ),
                   const SizedBox(height: 6),
@@ -152,7 +137,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                     height: 44,
                     child: ElevatedButton(
                       onPressed: () {
-                        final locationName = '$detailedAddress (${_currentCenter.latitude.toStringAsFixed(3)}, ${_currentCenter.longitude.toStringAsFixed(3)})';
+                        final locationName = '$displayAddress (${_currentCenter.latitude.toStringAsFixed(3)}, ${_currentCenter.longitude.toStringAsFixed(3)})';
                         Navigator.pop(context, locationName);
                       },
                       style: ElevatedButton.styleFrom(

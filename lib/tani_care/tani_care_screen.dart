@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'identifikasi_tanaman_screen.dart';
 import '../services/gemini_tanicare_service.dart';
+import '../util/live_camera_dialog.dart';
 import '../util/media_picker_service.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -128,22 +128,487 @@ class _TaniCareScreenState extends State<TaniCareScreen> {
     );
   }
 
-  Future<void> _pickImageAndDiagnose() async {
-    final media = await MediaPickerService.pickImageFromGallery();
-    if (media != null && media.bytes != null) {
-      _sendMessage(
-        customText: 'Tolong analisa foto tanaman ini dan sebutkan diagnosa penyakit atau kondisi perawatannya.',
-        imageBytes: media.bytes,
-        imageName: media.fileName,
-      );
-    } else {
-      if (mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const IdentifikasiTanamanScreen()),
+
+
+  void _showMediaPickerOptions() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: AppColors.cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Lampirkan Foto Tanaman',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.forestMid,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Pilih sumber foto untuk dianalisis oleh TaniCare AI',
+                style: TextStyle(fontSize: 12.5, color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(context);
+                        final media = await showModalBottomSheet<PickedMediaResult>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => const LiveCameraDialog(),
+                        );
+                        if (media != null && media.bytes != null) {
+                          _sendMessage(
+                            customText: 'Tolong analisa foto tanaman ini dan sebutkan diagnosa penyakit atau cara perawatannya.',
+                            imageBytes: media.bytes,
+                            imageName: media.fileName,
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.camera_alt_rounded, size: 20),
+                      label: const Text('Kamera'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.forestMid,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(context);
+                        final media = await MediaPickerService.pickImageFromGallery();
+                        if (media != null && media.bytes != null) {
+                          _sendMessage(
+                            customText: 'Tolong analisa foto tanaman ini dan sebutkan diagnosa penyakit atau cara perawatannya.',
+                            imageBytes: media.bytes,
+                            imageName: media.fileName,
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.photo_library_rounded, size: 20),
+                      label: const Text('Galeri'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.moss,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
         );
-      }
-    }
+      },
+    );
+  }
+
+  void _showHistoryModal() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.75,
+          decoration: const BoxDecoration(
+            color: AppColors.cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.mint.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.history_rounded,
+                        color: AppColors.forestMid,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Riwayat Pemindaian Tanaman',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.forestMid,
+                            ),
+                          ),
+                          Text(
+                            'Catatan diagnosa & kesehatan tanaman',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.moss,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 24),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  children: [
+                    _historyCard(
+                      title: 'Bercak Daun Alternaria (Tomat)',
+                      date: '2 hari lalu',
+                      severity: 'Sedang',
+                      isHealthy: false,
+                      accuracy: '96.4%',
+                    ),
+                    const SizedBox(height: 12),
+                    _historyCard(
+                      title: 'Tanaman Kondisi Optimal (Cabai)',
+                      date: '7 hari lalu',
+                      severity: 'Sehat',
+                      isHealthy: true,
+                      accuracy: '98.2%',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _historyCard({
+    required String title,
+    required String date,
+    required String severity,
+    required bool isHealthy,
+    required String accuracy,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isHealthy ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              isHealthy ? Icons.eco_rounded : Icons.warning_amber_rounded,
+              color: isHealthy ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.forestMid,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isHealthy ? const Color(0xFFD1FAE5) : const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        severity,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: isHealthy ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '• Akurasi $accuracy',
+                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+        ],
+      ),
+    );
+  }
+
+  void _showInfoModal() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.80,
+          decoration: const BoxDecoration(
+            color: AppColors.cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.mint.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.info_rounded,
+                        color: AppColors.forestMid,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tentang TaniCare AI',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.forestMid,
+                            ),
+                          ),
+                          Text(
+                            'Asisten Pintar Pertanian Modern',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.moss,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 24),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppColors.forestMid, AppColors.moss],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: AppShadows.card,
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.smart_toy_rounded, color: AppColors.lime, size: 36),
+                          SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'TaniCare AI v2.5',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Didukung oleh Google Gemini AI untuk membantu petani Indonesia meningkatkan hasil panen.',
+                                  style: TextStyle(fontSize: 12, color: Colors.white70, height: 1.4),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Fitur Unggulan TaniCare AI',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.forestMid,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _infoFeatureCard(
+                      icon: Icons.camera_enhance_rounded,
+                      title: 'Diagnosa Penyakit via Foto',
+                      desc: 'Unggah foto tanaman atau daun untuk mendeteksi penyakit (seperti patek, bercak daun) dan rekomendasi obat.',
+                    ),
+                    const SizedBox(height: 12),
+                    _infoFeatureCard(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: 'Konsultasi 24 Jam',
+                      desc: 'Tanyakan seputar jadwal pemupukan, takaran dosis, pengolahan tanah, dan cuaca BMKG realtime.',
+                    ),
+                    const SizedBox(height: 12),
+                    _infoFeatureCard(
+                      icon: Icons.storefront_rounded,
+                      title: 'Informasi Toko & Pasar',
+                      desc: 'Terhubung dengan 49+ kios pupuk resmi di Jawa Timur serta harga komoditas pasar harian.',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _infoFeatureCard({
+    required IconData icon,
+    required String title,
+    required String desc,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.mint.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.forestMid, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.forestMid,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  desc,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF4B5563),
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -262,19 +727,9 @@ class _TaniCareScreenState extends State<TaniCareScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  _glassIcon(Icons.camera_alt_outlined, 'Kenali Penyakit Tanaman', () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const IdentifikasiTanamanScreen()),
-                    );
-                  }),
+                  _glassIcon(Icons.info_outline_rounded, 'Tentang TaniCare AI', _showInfoModal),
                   const SizedBox(width: 6),
-                  _glassIcon(Icons.history_rounded, 'Riwayat Pemindaian', () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const IdentifikasiTanamanScreen()),
-                    );
-                  }),
+                  _glassIcon(Icons.history_rounded, 'Riwayat Pemindaian', _showHistoryModal),
                   const SizedBox(width: 6),
                   _glassIcon(Icons.delete_outline_rounded, 'Hapus Obrolan', _clearChat),
                 ],
@@ -501,7 +956,7 @@ class _TaniCareScreenState extends State<TaniCareScreen> {
           child: Row(
             children: [
               Pressable(
-                onTap: _pickImageAndDiagnose,
+                onTap: _showMediaPickerOptions,
                 scale: 0.9,
                 child: Container(
                   width: 42,
@@ -510,7 +965,7 @@ class _TaniCareScreenState extends State<TaniCareScreen> {
                     shape: BoxShape.circle,
                     color: AppColors.mint.withValues(alpha: 0.30),
                   ),
-                  child: const Icon(Icons.camera_alt_rounded, color: AppColors.moss, size: 21),
+                  child: const Icon(Icons.add_rounded, color: AppColors.moss, size: 24),
                 ),
               ),
               const SizedBox(width: 8),

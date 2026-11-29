@@ -6,6 +6,7 @@ import '../services/app_store.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fx.dart';
+import '../widgets/taniyuk_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -57,18 +58,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      final uid = userCred?.user?.uid;
-      final profileDoc = uid != null ? await FirebaseService.getUserProfileFromFirestore(uid) : null;
-
-      final realName = profileDoc?['name'] as String? ?? userCred?.user?.displayName ?? identity.split('@').first;
-      final realPhone = profileDoc?['phone'] as String? ?? '081234567890';
-      final realLocation = profileDoc?['location'] as String? ?? 'Surabaya, Jawa Timur';
-
       AppStore.instance.updateProfile(
-        name: realName,
         email: userCred?.user?.email ?? identity,
-        phone: realPhone,
-        location: realLocation,
+        name: userCred?.user?.displayName ?? 'Petani TaniYuk',
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -110,16 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _onDemoLogin() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const MainNavigation()),
-      (route) => false,
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('✨ Berhasil masuk dengan Akun Demo (Budi Santoso - Petani Surabaya)')),
-    );
-  }
+
 
   void _onGoogleLogin() async {
     setState(() {
@@ -130,8 +113,21 @@ class _LoginScreenState extends State<LoginScreen> {
       final userCred = await FirebaseService.loginWithGoogle();
       if (!mounted) return;
 
-      final email = userCred?.user?.email ?? 'petani.google@taniyuk.id';
-      final name = userCred?.user?.displayName ?? 'Petani Google TaniYuk';
+      if (userCred == null || userCred.user == null) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login Google dibatalkan atau gagal. Silakan pilih akun Google Anda.'),
+            backgroundColor: Color(0xFF991B1B),
+          ),
+        );
+        return;
+      }
+
+      final email = userCred.user!.email ?? '';
+      final name = userCred.user!.displayName ?? 'Petani Google TaniYuk';
 
       AppStore.instance.updateProfile(
         name: name,
@@ -233,16 +229,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   from: const Offset(0, 0.3),
                   child: Row(
                     children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.14),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                        ),
-                        child: const Icon(Icons.eco_rounded, color: AppColors.lime, size: 28),
-                      ),
+                      const TaniYukLogo(size: 54, plate: true),
                       const SizedBox(width: 12),
                       const Text(
                         'TaniYuk',
@@ -379,8 +366,6 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               children: [
                 _loginButton(),
-                const SizedBox(height: 12),
-                _demoButton(),
               ],
             ),
           ),
@@ -495,41 +480,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _demoButton() {
-    return Pressable(
-      onTap: _onDemoLogin,
-      scale: 0.97,
-      child: Container(
-        height: 50,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: AppColors.mint.withValues(alpha: 0.25),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.moss, width: 1.2),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.person_pin_circle_rounded, color: AppColors.moss, size: 22),
-            SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                'Masuk sebagai Akun Demo (Petani Surabaya)',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.moss,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+
 
   Widget _googleButton() {
     return Pressable(

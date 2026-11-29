@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fx.dart';
+import '../widgets/taniyuk_logo.dart';
 import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -151,22 +152,7 @@ class _SplashScreenState extends State<SplashScreen>
                 );
               },
             ),
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.14),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.25),
-                ),
-              ),
-              child: const Icon(
-                Icons.eco_rounded,
-                color: AppColors.lime,
-                size: 30,
-              ),
-            ),
+            const TaniYukLogo(size: 54, plate: true),
           ],
         ),
       ),

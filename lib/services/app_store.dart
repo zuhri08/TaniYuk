@@ -271,7 +271,7 @@ class AppStore extends ChangeNotifier {
         icon: Icons.spa_outlined,
         backgroundColor: Color(0xFFF5F3FF),
         rating: 4.7,
-        imageUrl: 'https://images.unsplash.com/photo-1618512496248-a07fe83aa8cf?w=500',
+        imageUrl: 'https://images.unsplash.com/photo-1620574387735-3624d75b2dbc?w=500',
       ),
       ProductModel(
         id: 'p-jeruk',

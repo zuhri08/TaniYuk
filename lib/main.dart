@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
-import 'awal/splash_screen.dart';
+import 'awal/logo_intro_screen.dart';
 import 'services/firebase_service.dart';
 import 'theme/app_theme.dart';
 
@@ -33,7 +33,7 @@ class TaniYukApp extends StatelessWidget {
       // Seluruh layar memakai palet terang, jadi tema gelap sistem tidak
       // dipakai agar kontras teks tetap terjaga.
       themeMode: ThemeMode.light,
-      home: const SplashScreen(),
+      home: const LogoIntroScreen(),
     );
   }
 }
