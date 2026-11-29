@@ -495,13 +495,18 @@ class _LoginScreenState extends State<LoginScreen> {
           border: Border.all(color: Colors.grey.shade300),
           boxShadow: AppShadows.card,
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.g_mobiledata, size: 32, color: Colors.red),
-            SizedBox(width: 4),
-            Text(
-              'Google',
+            Image.asset(
+              'logo/google.png',
+              width: 22,
+              height: 22,
+              errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata, size: 26, color: Colors.red),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Lanjutkan dengan Google',
               style: TextStyle(
                 color: Color(0xFF374151),
                 fontSize: 15,
