@@ -2023,6 +2023,15 @@ class _MatchRing extends StatelessWidget {
 }
 
 class _MarketPriceRow extends StatelessWidget {
+  static const Map<String, String> _cropImages = {
+    'Cabai Rawit Merah': 'assets/komoditas/cabai_rawit.jpg',
+    'Tomat Merah Super': 'assets/komoditas/tomat.jpg',
+    'Bawang Merah Brebes': 'assets/komoditas/bawang_merah.webp',
+    'Wortel Lokal Berastagi': 'assets/komoditas/wortel.jpg',
+    'Beras Premium TaniYuk': 'assets/komoditas/beras.webp',
+    'Jagung Manis Pipil': 'assets/komoditas/jagung.webp',
+  };
+
   final String crop;
   final String price;
   final String change;
@@ -2043,18 +2052,23 @@ class _MarketPriceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color tone = isUp ? Colors.green.shade700 : Colors.red.shade700;
     final Color toneBg = isUp ? Colors.green.shade50 : Colors.red.shade50;
+    final imageAsset = _cropImages[crop];
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppColors.mint.withValues(alpha: 0.30),
-            borderRadius: BorderRadius.circular(14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: imageAsset == null
+                ? const ColoredBox(
+                    color: Color(0xFFF3F4F6),
+                    child: Icon(Icons.image_not_supported_outlined, color: Colors.grey),
+                  )
+                : Image.asset(imageAsset, fit: BoxFit.cover),
           ),
-          child: const Icon(Icons.grass_rounded, color: AppColors.moss, size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(
