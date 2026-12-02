@@ -5,9 +5,14 @@ import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import '../services/app_store.dart';
+import '../services/firebase_service.dart';
 
 class DbHelper {
   static Database? _database;
+
+  static String get currentUserId {
+    return FirebaseService.currentUser?.uid ?? 'guest';
+  }
 
   static Future<Database?> get database async {
     if (kIsWeb) return null; // Web fallback menggunakan in-memory state & SharedPreferences
@@ -22,12 +27,13 @@ class DbHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         // 1. Tabel Data Lahan
         await db.execute('''
           CREATE TABLE lahan (
             id TEXT PRIMARY KEY,
+            user_id TEXT DEFAULT 'guest',
             name TEXT,
             location TEXT,
             area TEXT,
@@ -40,6 +46,7 @@ class DbHelper {
         await db.execute('''
           CREATE TABLE transaksi_keuangan (
             id TEXT PRIMARY KEY,
+            user_id TEXT DEFAULT 'guest',
             title TEXT,
             date TEXT,
             amount REAL,
@@ -52,6 +59,7 @@ class DbHelper {
         await db.execute('''
           CREATE TABLE keranjang (
             product_id TEXT PRIMARY KEY,
+            user_id TEXT DEFAULT 'guest',
             quantity INTEGER
           )
         ''');
@@ -60,6 +68,7 @@ class DbHelper {
         await db.execute('''
           CREATE TABLE produk_tani (
             id TEXT PRIMARY KEY,
+            user_id TEXT DEFAULT 'guest',
             name TEXT,
             seller TEXT,
             unit TEXT,
@@ -82,6 +91,7 @@ class DbHelper {
         // Insert Data Default Lahan
         await db.insert('lahan', {
           'id': '1',
+          'user_id': currentUserId,
           'name': 'Lahan Padi Utama',
           'location': 'Kec. Sambikerep, Surabaya Barat',
           'area': '1.000 m²',
@@ -90,6 +100,7 @@ class DbHelper {
         });
         await db.insert('lahan', {
           'id': '2',
+          'user_id': currentUserId,
           'name': 'Lahan Tomat & Cabai',
           'location': 'Kec. Benowo, Surabaya Barat',
           'area': '500 m²',
@@ -100,6 +111,7 @@ class DbHelper {
         // Insert Data Default Transaksi Keuangan
         await db.insert('transaksi_keuangan', {
           'id': '1',
+          'user_id': currentUserId,
           'title': 'Hasil Penjualan Panen Padi',
           'date': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
           'amount': 2500000.0,
@@ -108,12 +120,25 @@ class DbHelper {
         });
         await db.insert('transaksi_keuangan', {
           'id': '2',
+          'user_id': currentUserId,
           'title': 'Beli Pupuk NPK & Urea',
           'date': DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
           'amount': 450000.0,
           'is_income': 0,
           'category': 'Pupuk',
         });
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          try {
+            await db.execute("ALTER TABLE lahan ADD COLUMN user_id TEXT DEFAULT 'guest'");
+            await db.execute("ALTER TABLE transaksi_keuangan ADD COLUMN user_id TEXT DEFAULT 'guest'");
+            await db.execute("ALTER TABLE keranjang ADD COLUMN user_id TEXT DEFAULT 'guest'");
+            await db.execute("ALTER TABLE produk_tani ADD COLUMN user_id TEXT DEFAULT 'guest'");
+          } catch (e) {
+            debugPrint('DbHelper migration note: $e');
+          }
+        }
       },
     );
   }
@@ -122,7 +147,11 @@ class DbHelper {
   static Future<List<LandModel>> getLahanList() async {
     final db = await database;
     if (db == null) return [];
-    final List<Map<String, dynamic>> maps = await db.query('lahan');
+    final List<Map<String, dynamic>> maps = await db.query(
+      'lahan',
+      where: 'user_id = ? OR user_id = ?',
+      whereArgs: [currentUserId, 'guest'],
+    );
     return maps.map((map) {
       return LandModel(
         id: map['id'] as String,
@@ -142,6 +171,7 @@ class DbHelper {
       'lahan',
       {
         'id': land.id,
+        'user_id': currentUserId,
         'name': land.name,
         'location': land.location,
         'area': land.area,
@@ -179,7 +209,12 @@ class DbHelper {
   static Future<List<TransactionModel>> getTransactions() async {
     final db = await database;
     if (db == null) return [];
-    final List<Map<String, dynamic>> maps = await db.query('transaksi_keuangan', orderBy: 'date DESC');
+    final List<Map<String, dynamic>> maps = await db.query(
+      'transaksi_keuangan',
+      where: 'user_id = ? OR user_id = ?',
+      whereArgs: [currentUserId, 'guest'],
+      orderBy: 'date DESC',
+    );
     return maps.map((map) {
       return TransactionModel(
         id: map['id'] as String,
@@ -199,6 +234,7 @@ class DbHelper {
       'transaksi_keuangan',
       {
         'id': tx.id,
+        'user_id': currentUserId,
         'title': tx.title,
         'date': tx.date.toIso8601String(),
         'amount': tx.amount,
@@ -219,7 +255,11 @@ class DbHelper {
   static Future<Map<String, int>> getCartItems() async {
     final db = await database;
     if (db == null) return {};
-    final List<Map<String, dynamic>> maps = await db.query('keranjang');
+    final List<Map<String, dynamic>> maps = await db.query(
+      'keranjang',
+      where: 'user_id = ? OR user_id = ?',
+      whereArgs: [currentUserId, 'guest'],
+    );
     final Map<String, int> cart = {};
     for (var m in maps) {
       cart[m['product_id'] as String] = m['quantity'] as int;
@@ -235,7 +275,7 @@ class DbHelper {
     } else {
       await db.insert(
         'keranjang',
-        {'product_id': productId, 'quantity': quantity},
+        {'product_id': productId, 'user_id': currentUserId, 'quantity': quantity},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
@@ -244,7 +284,7 @@ class DbHelper {
   static Future<void> clearCart() async {
     final db = await database;
     if (db == null) return;
-    await db.delete('keranjang');
+    await db.delete('keranjang', where: 'user_id = ?', whereArgs: [currentUserId]);
   }
 
   // --- METHODS PRODUK TANI PENGGUNA ---
@@ -252,7 +292,11 @@ class DbHelper {
     final db = await database;
     if (db == null) return [];
     try {
-      final List<Map<String, dynamic>> maps = await db.query('produk_tani');
+      final List<Map<String, dynamic>> maps = await db.query(
+        'produk_tani',
+        where: 'user_id = ? OR user_id = ?',
+        whereArgs: [currentUserId, 'guest'],
+      );
       return maps.map((map) {
         return ProductModel(
           id: map['id'] as String,
@@ -283,6 +327,7 @@ class DbHelper {
       'produk_tani',
       {
         'id': product.id,
+        'user_id': currentUserId,
         'name': product.name,
         'seller': product.seller,
         'unit': product.unit,
