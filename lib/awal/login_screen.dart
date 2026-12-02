@@ -161,6 +161,110 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _showForgotPasswordDialog(BuildContext context) {
+    final resetEmailController = TextEditingController(text: _emailController.text.trim());
+    bool isSending = false;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Row(
+                children: const [
+                  Icon(Icons.mark_email_unread_rounded, color: AppColors.forestMid),
+                  SizedBox(width: 8),
+                  Text('Lupa Kata Sandi?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Masukkan alamat email terdaftar Anda. Kami akan mengirimkan tautan instruksi pemulihan kata sandi resmi dari Firebase.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF4B5563), height: 1.4),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: resetEmailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      hintText: 'contoh@email.com',
+                      prefixIcon: const Icon(Icons.email_outlined, color: AppColors.moss),
+                      filled: true,
+                      fillColor: const Color(0xFFF9FAFB),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+                ),
+                ElevatedButton(
+                  onPressed: isSending
+                      ? null
+                      : () async {
+                          final emailStr = resetEmailController.text.trim();
+                          if (emailStr.isEmpty || !emailStr.contains('@')) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Masukkan alamat email terdaftar yang valid.')),
+                            );
+                            return;
+                          }
+
+                          setDialogState(() => isSending = true);
+
+                          try {
+                            await FirebaseService.auth.sendPasswordResetEmail(email: emailStr);
+                            if (!context.mounted) return;
+                            Navigator.pop(dialogContext);
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('📧 Instruksi pemulihan telah dikirim ke $emailStr! Periksa Kotak Masuk atau folder Spam email Anda.'),
+                                backgroundColor: AppColors.forestMid,
+                                duration: const Duration(seconds: 5),
+                              ),
+                            );
+                          } catch (e) {
+                            setDialogState(() => isSending = false);
+                            if (!context.mounted) return;
+
+                            String errStr = 'Gagal mengirim email pemulihan. Pastikan email terdaftar.';
+                            if (e.toString().contains('user-not-found')) {
+                              errStr = 'Email belum terdaftar di TaniYuk.';
+                            }
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(errStr),
+                                backgroundColor: const Color(0xFF991B1B),
+                              ),
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.forestMid,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: isSending
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text('Kirim Email', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   InputDecoration _decoration({
     required String hint,
     required IconData icon,
@@ -342,11 +446,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Instruksi pemulihan sandi telah dikirim.')),
-                      );
-                    },
+                    onPressed: () => _showForgotPasswordDialog(context),
                     child: const Text(
                       'Lupa kata sandi?',
                       style: TextStyle(
