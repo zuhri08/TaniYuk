@@ -80,6 +80,28 @@ class NotifStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void addNotification({
+    required String title,
+    required String desc,
+    required NotifKategori kategori,
+    IconData icon = Icons.notifications_active_outlined,
+    Color color = const Color(0xFF132E25),
+  }) {
+    _items.insert(
+      0,
+      NotifikasiItem(
+        title: title,
+        desc: desc,
+        time: 'Baru saja',
+        icon: icon,
+        color: color,
+        kategori: kategori,
+        isNew: true,
+      ),
+    );
+    notifyListeners();
+  }
+
   /// Hanya kategori yang diaktifkan pengguna.
   List<NotifikasiItem> get visibleItems =>
       _items.where((e) => isAktif(e.kategori)).toList();

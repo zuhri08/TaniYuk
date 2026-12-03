@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/app_store.dart';
 import '../services/order_service.dart';
+import '../services/notif_store.dart';
 import '../services/whatsapp_commerce_service.dart';
 import '../util/formatters.dart';
 import 'daftar_pesanan_screen.dart';
@@ -65,15 +67,7 @@ class KeranjangScreen extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 62,
-                            height: 62,
-                            decoration: BoxDecoration(
-                              color: product.backgroundColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(product.icon, color: const Color(0xFF132E25), size: 30),
-                          ),
+                          _productImageWidget(product),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -421,6 +415,14 @@ class KeranjangScreen extends StatelessWidget {
                           courierName: selectedCourier,
                         );
 
+                        NotifStore.instance.addNotification(
+                          title: '📦 Pesanan Berhasil Dibuat (${newOrder.courierName})',
+                          desc: 'Paket senilai ${formatRupiah(newOrder.totalPrice)} sedang disiapkan oleh penjual. Resi: ${newOrder.trackingNumber}',
+                          kategori: NotifKategori.pengingat,
+                          icon: Icons.local_shipping_outlined,
+                          color: const Color(0xFF132E25),
+                        );
+
                         store.checkout();
                         Navigator.pop(dialogContext);
 
@@ -499,6 +501,52 @@ class KeranjangScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _productImageWidget(ProductModel product) {
+    if (product.imageBytes != null && product.imageBytes!.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.memory(
+          product.imageBytes!,
+          width: 62,
+          height: 62,
+          fit: BoxFit.cover,
+        ),
+      );
+    } else if (product.imageUrl != null && product.imageUrl!.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: product.imageUrl!.startsWith('data:image')
+            ? Image.memory(
+                base64Decode(product.imageUrl!.split(',').last),
+                width: 62,
+                height: 62,
+                fit: BoxFit.cover,
+                errorBuilder: (c, e, s) => _iconFallback(product),
+              )
+            : Image.network(
+                product.imageUrl!,
+                width: 62,
+                height: 62,
+                fit: BoxFit.cover,
+                errorBuilder: (c, e, s) => _iconFallback(product),
+              ),
+      );
+    }
+    return _iconFallback(product);
+  }
+
+  Widget _iconFallback(ProductModel product) {
+    return Container(
+      width: 62,
+      height: 62,
+      decoration: BoxDecoration(
+        color: product.backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(product.icon, color: const Color(0xFF132E25), size: 30),
     );
   }
 }
