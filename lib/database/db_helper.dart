@@ -149,8 +149,8 @@ class DbHelper {
     if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       'lahan',
-      where: 'user_id = ? OR user_id = ?',
-      whereArgs: [currentUserId, 'guest'],
+      where: 'user_id = ?',
+      whereArgs: [currentUserId],
     );
     return maps.map((map) {
       return LandModel(
@@ -211,8 +211,8 @@ class DbHelper {
     if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       'transaksi_keuangan',
-      where: 'user_id = ? OR user_id = ?',
-      whereArgs: [currentUserId, 'guest'],
+      where: 'user_id = ?',
+      whereArgs: [currentUserId],
       orderBy: 'date DESC',
     );
     return maps.map((map) {
@@ -257,8 +257,8 @@ class DbHelper {
     if (db == null) return {};
     final List<Map<String, dynamic>> maps = await db.query(
       'keranjang',
-      where: 'user_id = ? OR user_id = ?',
-      whereArgs: [currentUserId, 'guest'],
+      where: 'user_id = ?',
+      whereArgs: [currentUserId],
     );
     final Map<String, int> cart = {};
     for (var m in maps) {
@@ -294,8 +294,8 @@ class DbHelper {
     try {
       final List<Map<String, dynamic>> maps = await db.query(
         'produk_tani',
-        where: 'user_id = ? OR user_id = ?',
-        whereArgs: [currentUserId, 'guest'],
+        where: 'user_id = ?',
+        whereArgs: [currentUserId],
       );
       return maps.map((map) {
         return ProductModel(

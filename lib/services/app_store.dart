@@ -108,31 +108,28 @@ class AppStore extends ChangeNotifier {
   final Map<String, int> cart = {};
 
   Future<void> _loadFromDatabase() async {
+    await reloadUserDatabase();
+  }
+
+  Future<void> reloadUserDatabase() async {
     try {
+      lands.clear();
+      transactions.clear();
+      cart.clear();
+
       final dbLands = await DbHelper.getLahanList();
-      if (dbLands.isNotEmpty) {
-        lands.clear();
-        lands.addAll(dbLands);
-      }
+      lands.addAll(dbLands);
 
       final dbTrx = await DbHelper.getTransactions();
-      if (dbTrx.isNotEmpty) {
-        transactions.clear();
-        transactions.addAll(dbTrx);
-      }
+      transactions.addAll(dbTrx);
 
       final dbCart = await DbHelper.getCartItems();
-      if (dbCart.isNotEmpty) {
-        cart.clear();
-        cart.addAll(dbCart);
-      }
+      cart.addAll(dbCart);
 
       final dbProducts = await DbHelper.getProdukList();
-      if (dbProducts.isNotEmpty) {
-        for (var userProd in dbProducts) {
-          if (!products.any((p) => p.id == userProd.id)) {
-            products.insert(0, userProd);
-          }
+      for (var userProd in dbProducts) {
+        if (!products.any((p) => p.id == userProd.id)) {
+          products.insert(0, userProd);
         }
       }
 
@@ -351,7 +348,7 @@ class AppStore extends ChangeNotifier {
     if (location != null && location.trim().isNotEmpty) {
       profile.location = location.trim();
     }
-    notifyListeners();
+    reloadUserDatabase();
   }
 
   // ---------------------------------------------------------------------------
