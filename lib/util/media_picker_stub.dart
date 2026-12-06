@@ -68,6 +68,10 @@ class MediaPickerService {
     );
   }
 
+  static void downloadTextFileWeb(String content, String fileName) {
+    // Stub for non-web platforms
+  }
+
   static Future<bool> sendSystemNotification({
     required String title,
     required String body,

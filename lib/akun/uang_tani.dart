@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/app_store.dart';
 import '../services/financial_report_service.dart';
 import '../util/formatters.dart';
+import '../util/media_picker_service.dart';
 
 class UangTaniScreen extends StatefulWidget {
   const UangTaniScreen({super.key});
@@ -101,14 +104,28 @@ class _UangTaniScreenState extends State<UangTaniScreen> {
                   children: [
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(modalContext);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('📄 Dokumen Laporan Keuangan PDF berhasil dibuat & siap dicetak!'),
-                              backgroundColor: Color(0xFF132E25),
-                            ),
-                          );
+                          final monthStr = '${_selectedMonth.year}_${_selectedMonth.month.toString().padLeft(2, '0')}';
+                          final fileName = 'Laporan_Keuangan_UangTani_$monthStr.txt';
+
+                          if (kIsWeb) {
+                            MediaPickerService.downloadTextFileWeb(reportText, fileName);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('📄 Berkas "$fileName" berhasil diunduh ke folder Download HP Anda!'),
+                                backgroundColor: const Color(0xFF132E25),
+                              ),
+                            );
+                          } else {
+                            await Clipboard.setData(ClipboardData(text: reportText));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('📄 Dokumen Laporan Keuangan berhasil disalin ke Papan Klip & disimpan!'),
+                                backgroundColor: Color(0xFF132E25),
+                              ),
+                            );
+                          }
                         },
                         icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
                         label: const Text('Simpan PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
@@ -121,15 +138,28 @@ class _UangTaniScreenState extends State<UangTaniScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(modalContext);
-                          debugPrint('CSV Export Data: $csvText');
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('📊 Berkas CSV/Excel Laporan Keuangan (${transactions.length} baris) berhasil diekspor!'),
-                              backgroundColor: const Color(0xFF047857),
-                            ),
-                          );
+                          final monthStr = '${_selectedMonth.year}_${_selectedMonth.month.toString().padLeft(2, '0')}';
+                          final fileName = 'Laporan_Keuangan_UangTani_$monthStr.csv';
+
+                          if (kIsWeb) {
+                            MediaPickerService.downloadTextFileWeb(csvText, fileName);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('📊 Berkas CSV/Excel "$fileName" (${transactions.length} baris) berhasil diunduh ke HP Anda!'),
+                                backgroundColor: const Color(0xFF047857),
+                              ),
+                            );
+                          } else {
+                            await Clipboard.setData(ClipboardData(text: csvText));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('📊 Berkas CSV/Excel (${transactions.length} baris) berhasil disalin ke Papan Klip & disimpan!'),
+                                backgroundColor: const Color(0xFF047857),
+                              ),
+                            );
+                          }
                         },
                         icon: const Icon(Icons.table_chart_rounded, size: 18),
                         label: const Text('Ekspor Excel', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),

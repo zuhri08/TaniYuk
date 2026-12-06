@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 // ignore: avoid_web_libraries_in_flutter
 import 'dart:html' as html;
@@ -99,6 +100,18 @@ class MediaPickerService {
       objectUrl: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=500',
       filePath: null,
     );
+  }
+
+  static void downloadTextFileWeb(String content, String fileName) {
+    if (kIsWeb) {
+      final bytes = utf8.encode(content);
+      final blob = html.Blob([bytes], 'text/plain;charset=utf-8');
+      final url = html.Url.createObjectUrlFromBlob(blob);
+      html.AnchorElement(href: url)
+        ..setAttribute('download', fileName)
+        ..click();
+      html.Url.revokeObjectUrl(url);
+    }
   }
 
   static Future<bool> sendSystemNotification({
