@@ -68,7 +68,7 @@ class MediaPickerService {
     );
   }
 
-  static void downloadTextFileWeb(String content, String fileName) {
+  static void downloadTextFileWeb(String content, String fileName, {String mimeType = 'application/pdf'}) {
     // Stub for non-web platforms
   }
 

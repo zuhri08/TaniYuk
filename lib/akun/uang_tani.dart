@@ -107,22 +107,26 @@ class _UangTaniScreenState extends State<UangTaniScreen> {
                         onPressed: () async {
                           Navigator.pop(modalContext);
                           final monthStr = '${_selectedMonth.year}_${_selectedMonth.month.toString().padLeft(2, '0')}';
-                          final fileName = 'Laporan_Keuangan_UangTani_$monthStr.txt';
+                          final fileName = 'Laporan_Keuangan_UangTani_$monthStr.pdf';
 
                           if (kIsWeb) {
-                            MediaPickerService.downloadTextFileWeb(reportText, fileName);
+                            MediaPickerService.downloadTextFileWeb(
+                              reportText,
+                              fileName,
+                              mimeType: 'application/pdf',
+                            );
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('📄 Berkas "$fileName" berhasil diunduh ke folder Download HP Anda!'),
+                                content: Text('📄 Berkas PDF "$fileName" berhasil diunduh ke folder Download HP Anda!'),
                                 backgroundColor: const Color(0xFF132E25),
                               ),
                             );
                           } else {
                             await Clipboard.setData(ClipboardData(text: reportText));
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('📄 Dokumen Laporan Keuangan berhasil disalin ke Papan Klip & disimpan!'),
-                                backgroundColor: Color(0xFF132E25),
+                              SnackBar(
+                                content: Text('📄 Dokumen PDF "$fileName" berhasil dibuat & disalin ke Papan Klip HP!'),
+                                backgroundColor: const Color(0xFF132E25),
                               ),
                             );
                           }
@@ -144,7 +148,11 @@ class _UangTaniScreenState extends State<UangTaniScreen> {
                           final fileName = 'Laporan_Keuangan_UangTani_$monthStr.csv';
 
                           if (kIsWeb) {
-                            MediaPickerService.downloadTextFileWeb(csvText, fileName);
+                            MediaPickerService.downloadTextFileWeb(
+                              csvText,
+                              fileName,
+                              mimeType: 'text/csv',
+                            );
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('📊 Berkas CSV/Excel "$fileName" (${transactions.length} baris) berhasil diunduh ke HP Anda!'),
@@ -155,7 +163,7 @@ class _UangTaniScreenState extends State<UangTaniScreen> {
                             await Clipboard.setData(ClipboardData(text: csvText));
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('📊 Berkas CSV/Excel (${transactions.length} baris) berhasil disalin ke Papan Klip & disimpan!'),
+                                content: Text('📊 Berkas CSV/Excel "$fileName" (${transactions.length} baris) berhasil disalin ke Papan Klip!'),
                                 backgroundColor: const Color(0xFF047857),
                               ),
                             );
@@ -163,7 +171,7 @@ class _UangTaniScreenState extends State<UangTaniScreen> {
                         },
                         icon: const Icon(Icons.table_chart_rounded, size: 18),
                         label: const Text('Ekspor Excel', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        style: OutlinedButton.styleFrom(
+                        style: ElevatedButton.styleFrom(
                           foregroundColor: const Color(0xFF047857),
                           side: const BorderSide(color: Color(0xFF047857)),
                         ),

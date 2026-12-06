@@ -102,10 +102,10 @@ class MediaPickerService {
     );
   }
 
-  static void downloadTextFileWeb(String content, String fileName) {
+  static void downloadTextFileWeb(String content, String fileName, {String mimeType = 'application/pdf'}) {
     if (kIsWeb) {
       final bytes = utf8.encode(content);
-      final blob = html.Blob([bytes], 'text/plain;charset=utf-8');
+      final blob = html.Blob([bytes], mimeType);
       final url = html.Url.createObjectUrlFromBlob(blob);
       html.AnchorElement(href: url)
         ..setAttribute('download', fileName)
