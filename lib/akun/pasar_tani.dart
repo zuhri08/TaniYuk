@@ -1092,8 +1092,11 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
                             child: ElevatedButton.icon(
                               onPressed: () {
                                 Navigator.pop(sheetContext);
+                                final targetPhone = (product.phone != null && product.phone!.isNotEmpty)
+                                    ? product.phone!
+                                    : store.profile.phone;
                                 WhatsappCommerceService.sendOrderToFarmerWhatsApp(
-                                  farmerPhone: '081234567890',
+                                  farmerPhone: targetPhone,
                                   farmerName: product.seller,
                                   orderItems: [
                                     {

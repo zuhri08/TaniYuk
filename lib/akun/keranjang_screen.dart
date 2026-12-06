@@ -273,10 +273,13 @@ class KeranjangScreen extends StatelessWidget {
                         });
 
                         final total = store.checkout();
+                        final sellerPhone = store.profile.phone.isNotEmpty
+                            ? store.profile.phone
+                            : '081234567890';
 
                         WhatsappCommerceService.sendOrderToFarmerWhatsApp(
-                          farmerPhone: '081234567890',
-                          farmerName: 'Pak Joko (Petani TaniYuk)',
+                          farmerPhone: sellerPhone,
+                          farmerName: 'Petani Penjual (${store.profile.name})',
                           orderItems: itemsList,
                           totalPrice: total,
                         );
