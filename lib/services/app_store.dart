@@ -97,7 +97,7 @@ class ProfileModel {
 class AppStore extends ChangeNotifier {
   AppStore._() {
     _seed();
-    _loadFromDatabase();
+    reloadUserDatabase();
   }
 
   static final AppStore instance = AppStore._();
@@ -107,10 +107,6 @@ class AppStore extends ChangeNotifier {
   final List<TransactionModel> transactions = [];
   final List<ProductModel> products = [];
   final Map<String, int> cart = {};
-
-  Future<void> _loadFromDatabase() async {
-    await reloadUserDatabase();
-  }
 
   Future<void> reloadUserDatabase() async {
     try {
@@ -123,6 +119,36 @@ class AppStore extends ChangeNotifier {
 
       final dbTrx = await DbHelper.getTransactions();
       transactions.addAll(dbTrx);
+
+      // Sinkronkan transaksi dari Cloud Firestore agar data keuangan selalu terbebas dari kehilangan data saat logout/login!
+      final uid = FirebaseService.currentUser?.uid;
+      if (uid != null) {
+        try {
+          final snapshot = await FirebaseService.firestore
+              .collection('transaksi_keuangan')
+              .where('user_id', isEqualTo: uid)
+              .get();
+
+          for (var doc in snapshot.docs) {
+            final data = doc.data();
+            final txId = data['id'] as String? ?? doc.id;
+            if (!transactions.any((t) => t.id == txId)) {
+              final tx = TransactionModel(
+                id: txId,
+                title: data['title'] as String? ?? 'Transaksi Keuangan',
+                date: DateTime.tryParse(data['date']?.toString() ?? '') ?? DateTime.now(),
+                amount: (data['amount'] as num?)?.toDouble() ?? 0.0,
+                isIncome: (data['is_income'] == true || data['is_income'] == 1),
+                category: data['category'] as String? ?? 'Umum',
+              );
+              transactions.add(tx);
+              await DbHelper.insertTransaction(tx);
+            }
+          }
+        } catch (e) {
+          debugPrint('Firestore fetch tx notice: $e');
+        }
+      }
 
       final dbCart = await DbHelper.getCartItems();
       cart.addAll(dbCart);
@@ -337,6 +363,18 @@ class AppStore extends ChangeNotifier {
     );
     transactions.add(tx);
     DbHelper.insertTransaction(tx);
+
+    final uid = FirebaseService.currentUser?.uid ?? 'guest';
+    FirebaseService.syncTransactionToFirestore({
+      'id': tx.id,
+      'user_id': uid,
+      'title': tx.title,
+      'amount': tx.amount,
+      'is_income': tx.isIncome,
+      'category': tx.category,
+      'date': tx.date.toIso8601String(),
+    });
+
     notifyListeners();
   }
 

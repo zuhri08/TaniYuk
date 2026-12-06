@@ -149,8 +149,8 @@ class DbHelper {
     if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       'lahan',
-      where: 'user_id = ?',
-      whereArgs: [currentUserId],
+      where: 'user_id = ? OR user_id = ? OR user_id IS NULL',
+      whereArgs: [currentUserId, 'guest'],
     );
     return maps.map((map) {
       return LandModel(
@@ -211,8 +211,8 @@ class DbHelper {
     if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       'transaksi_keuangan',
-      where: 'user_id = ?',
-      whereArgs: [currentUserId],
+      where: 'user_id = ? OR user_id = ? OR user_id IS NULL',
+      whereArgs: [currentUserId, 'guest'],
       orderBy: 'date DESC',
     );
     return maps.map((map) {
