@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/app_store.dart';
-import '../services/ecommerce_sync_service.dart';
 import '../services/whatsapp_commerce_service.dart';
 import '../util/formatters.dart';
 import '../util/permission_helper.dart';
@@ -28,97 +27,6 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _showSyncedOrdersModal() {
-    final orders = EcommerceSyncService.syncedOrders;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-            top: 20,
-            left: 20,
-            right: 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    '📦 Log Pesanan Shopee & Tokopedia',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ...orders.map((o) {
-                final isShopee = o.platform == 'Shopee';
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isShopee ? const Color(0xFFFFF1F0) : const Color(0xFFE6F7F0),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          isShopee ? Icons.shopping_bag_outlined : Icons.storefront_outlined,
-                          color: isShopee ? const Color(0xFFEE4D2D) : const Color(0xFF03AC0E),
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${o.platform} • ${o.productName} (x${o.quantity})',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1F2937)),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${o.buyerName} • ${o.orderId}',
-                              style: const TextStyle(fontSize: 11, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        'Rp ${o.totalPrice.toInt()}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF132E25)),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   void _showAddProductModal(BuildContext context, AppStore store) {
@@ -514,12 +422,6 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
                           ],
                         ),
                       ),
-                      GlassIconButton(
-                        icon: Icons.receipt_long_outlined,
-                        tooltip: 'Log Order',
-                        onTap: _showSyncedOrdersModal,
-                      ),
-                      const SizedBox(width: 10),
                       ListenableBuilder(
                         listenable: store,
                         builder: (context, _) {
