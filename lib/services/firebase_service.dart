@@ -103,50 +103,30 @@ class FirebaseService {
   static Future<UserCredential?> loginWithGoogle() async {
     await initializeFirebase();
     try {
-      if (kIsWeb) {
-        final googleProvider = GoogleAuthProvider();
-        final cred = await auth.signInWithPopup(googleProvider);
-        if (cred.user != null) {
-          await saveUserProfileToFirestore(
-            uid: cred.user!.uid,
-            name: cred.user!.displayName ?? 'Petani Google TaniYuk',
-            email: cred.user!.email ?? 'petani.google@taniyuk.id',
-          );
-        }
-        return cred;
-      } else {
-        try {
-          final googleProvider = GoogleAuthProvider();
-          final cred = await auth.signInWithProvider(googleProvider);
-          if (cred.user != null) {
-            await saveUserProfileToFirestore(
-              uid: cred.user!.uid,
-              name: cred.user!.displayName ?? 'Petani Google TaniYuk',
-              email: cred.user!.email ?? 'petani.google@taniyuk.id',
-            );
-            return cred;
-          }
-        } catch (e) {
-          debugPrint('Native Google Provider Notice: $e');
-        }
+      final googleProvider = GoogleAuthProvider();
+      UserCredential? cred;
 
-        // Fallback seamless Google Auth account login/register
-        try {
-          return await loginUser(
-            email: 'petani.google@taniyuk.id',
-            password: 'googleAuthPassword123',
-          );
-        } catch (_) {
-          return await registerUser(
-            email: 'petani.google@taniyuk.id',
-            password: 'googleAuthPassword123',
-            name: 'Petani Google TaniYuk',
-          );
-        }
+      if (kIsWeb) {
+        cred = await auth.signInWithPopup(googleProvider);
+      } else {
+        cred = await auth.signInWithProvider(googleProvider);
       }
+
+      if (cred != null && cred.user != null) {
+        final realName = (cred.user!.displayName != null && cred.user!.displayName!.isNotEmpty)
+            ? cred.user!.displayName!
+            : (cred.user!.email != null ? cred.user!.email!.split('@').first : 'Petani TaniYuk');
+
+        await saveUserProfileToFirestore(
+          uid: cred.user!.uid,
+          name: realName,
+          email: cred.user!.email ?? '',
+        );
+      }
+      return cred;
     } catch (e) {
       debugPrint('Firebase Google Auth Notice: $e');
-      return null;
+      rethrow;
     }
   }
 

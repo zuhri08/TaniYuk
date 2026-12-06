@@ -119,24 +119,26 @@ class _LoginScreenState extends State<LoginScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Login Google dibatalkan atau gagal. Silakan pilih akun Google Anda.'),
+            content: Text('Login Google dibatalkan atau belum terhubung. Silakan gunakan email/kata sandi.'),
             backgroundColor: Color(0xFF991B1B),
           ),
         );
         return;
       }
 
-      final email = userCred.user!.email ?? '';
-      final name = userCred.user!.displayName ?? 'Petani Google TaniYuk';
+      final realEmail = userCred.user!.email ?? '';
+      final realName = (userCred.user!.displayName != null && userCred.user!.displayName!.isNotEmpty)
+          ? userCred.user!.displayName!
+          : (realEmail.contains('@') ? realEmail.split('@').first : 'Petani TaniYuk');
 
       AppStore.instance.updateProfile(
-        name: name,
-        email: email,
+        name: realName,
+        email: realEmail,
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✨ Berhasil masuk dengan Akun Google ($email)'),
+          content: Text('✨ Berhasil masuk sebagai $realName ($realEmail)'),
           backgroundColor: const Color(0xFF132E25),
         ),
       );
@@ -152,10 +154,18 @@ class _LoginScreenState extends State<LoginScreen> {
         _isLoading = false;
       });
 
+      String errMessage = 'Gagal masuk dengan Google.';
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('network-request-failed')) {
+        errMessage = 'Gagal terhubung ke jaringan. Periksa koneksi internet Anda.';
+      } else if (errStr.contains('popup-closed-by-user') || errStr.contains('canceled')) {
+        errMessage = 'Login Google dibatalkan.';
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal masuk dengan Google. Silakan coba lagi.'),
-          backgroundColor: Color(0xFF991B1B),
+        SnackBar(
+          content: Text(errMessage),
+          backgroundColor: const Color(0xFF991B1B),
         ),
       );
     }
