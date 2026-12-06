@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../database/db_helper.dart';
+import 'firebase_service.dart';
 
 /// Model lahan yang dikelola pengguna.
 class LandModel {
@@ -232,105 +233,6 @@ class AppStore extends ChangeNotifier {
         category: 'Perawatan',
       ),
     ]);
-
-    products.addAll(const [
-      ProductModel(
-        id: 'p-tomat',
-        name: 'Tomat Segar',
-        seller: 'Pak Joko • Bandung',
-        unit: 'kg',
-        price: 12000,
-        category: 'Hasil Panen',
-        icon: Icons.eco_outlined,
-        backgroundColor: Color(0xFFFEF2F2),
-        rating: 4.8,
-        imageUrl: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=500',
-      ),
-      ProductModel(
-        id: 'p-cabai',
-        name: 'Cabai Merah',
-        seller: 'Bu Siti • Lembang',
-        unit: 'kg',
-        price: 35000,
-        category: 'Hasil Panen',
-        icon: Icons.local_fire_department_outlined,
-        backgroundColor: Color(0xFFFFF7ED),
-        rating: 4.9,
-        imageUrl: 'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?w=500',
-      ),
-      ProductModel(
-        id: 'p-bawang',
-        name: 'Bawang Merah',
-        seller: 'Tani Makmur • Garut',
-        unit: 'kg',
-        price: 28000,
-        category: 'Hasil Panen',
-        icon: Icons.spa_outlined,
-        backgroundColor: Color(0xFFF5F3FF),
-        rating: 4.7,
-        imageUrl: 'https://images.unsplash.com/photo-1620574387735-3624d75b2dbc?w=500',
-      ),
-      ProductModel(
-        id: 'p-jeruk',
-        name: 'Jeruk Segar',
-        seller: 'Kebun Ceria • Cimahi',
-        unit: 'kg',
-        price: 18000,
-        category: 'Hasil Panen',
-        icon: Icons.circle_outlined,
-        backgroundColor: Color(0xFFFFFBEB),
-        rating: 4.6,
-        imageUrl: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?w=500',
-      ),
-      ProductModel(
-        id: 'p-pupuk-organik',
-        name: 'Pupuk Organik',
-        seller: 'Tani Organik • Cimahi',
-        unit: '5 kg',
-        price: 25000,
-        category: 'Pupuk',
-        icon: Icons.compost_rounded,
-        backgroundColor: Color(0xFFF0FDF4),
-        rating: 4.9,
-        imageUrl: 'https://images.unsplash.com/photo-1628352081506-83c43123ed6d?w=500',
-      ),
-      ProductModel(
-        id: 'p-pupuk-npk',
-        name: 'Pupuk NPK',
-        seller: 'Sarana Tani • Bandung',
-        unit: '5 kg',
-        price: 45000,
-        category: 'Pupuk',
-        icon: Icons.grass_rounded,
-        backgroundColor: Color(0xFFECFDF5),
-        rating: 4.5,
-        imageUrl: 'https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?w=500',
-      ),
-      ProductModel(
-        id: 'p-benih-selada',
-        name: 'Benih Selada',
-        seller: 'Kebun Kita • Bandung',
-        unit: 'pack',
-        price: 15000,
-        category: 'Benih',
-        icon: Icons.spa_rounded,
-        backgroundColor: Color(0xFFF7FEE7),
-        rating: 4.8,
-        imageUrl: 'https://images.unsplash.com/photo-1556801712-76c82798e4f1?w=500',
-      ),
-      ProductModel(
-        id: 'p-benih-cabai',
-        name: 'Benih Cabai',
-        seller: 'Benih Unggul • Lembang',
-        unit: 'pack',
-        price: 20000,
-        category: 'Benih',
-        icon: Icons.energy_savings_leaf_outlined,
-        backgroundColor: Color(0xFFFFF1F2),
-        rating: 4.7,
-        imageUrl: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?w=500',
-      ),
-    ]);
   }
 
   // ---------------------------------------------------------------------------
@@ -533,6 +435,7 @@ class AppStore extends ChangeNotifier {
   void deleteProduct(String productId) {
     products.removeWhere((p) => p.id == productId);
     DbHelper.deleteProduk(productId);
+    FirebaseService.deleteProductFromFirestore(productId);
     notifyListeners();
   }
 

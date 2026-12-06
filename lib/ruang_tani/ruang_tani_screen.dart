@@ -925,6 +925,46 @@ class _RuangTaniScreenState extends State<RuangTaniScreen> {
     );
   }
 
+  void _confirmDeletePost(BuildContext context, RuangTaniPost post) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: const [
+            Icon(Icons.delete_forever_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Hapus Postingan Ini?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: const Text(
+          'Apakah Anda yakin ingin menghapus postingan ini dari Ruang Tani? Data akan terhapus permanen dari Cloud Firestore.',
+          style: TextStyle(fontSize: 13, color: Color(0xFF4B5563)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              RuangTaniService.deletePost(post.id);
+              Navigator.pop(dialogContext);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('🗑️ Postingan Anda telah dihapus dari Ruang Tani & Cloud Firestore!'),
+                  backgroundColor: Color(0xFF132E25),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Hapus Postingan', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPostCard(RuangTaniPost post) {
     final catStyle = _categoryStyle(post.category);
     final initial = post.userName.isEmpty ? '?' : post.userName.substring(0, 1);
@@ -993,6 +1033,13 @@ class _RuangTaniScreenState extends State<RuangTaniScreen> {
                     ),
                   ),
                 ),
+                if (post.userName.toLowerCase().trim() == AppStore.instance.profile.name.toLowerCase().trim() ||
+                    (AppStore.instance.profile.name.isNotEmpty && post.userName.toLowerCase().trim().contains(AppStore.instance.profile.name.toLowerCase().trim())))
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                    tooltip: 'Hapus Postingan Saya',
+                    onPressed: () => _confirmDeletePost(context, post),
+                  ),
               ],
             ),
           ),

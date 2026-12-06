@@ -22,11 +22,44 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   final Set<String> _failedImageIds = {};
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
+  void _confirmDeleteProduct(BuildContext context, AppStore store, ProductModel product) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: const [
+            Icon(Icons.delete_forever_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Hapus Produk Ini?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus produk "${product.name}" dari Pasar Tani? Data akan terhapus permanen dari database.',
+          style: const TextStyle(fontSize: 13, color: Color(0xFF4B5563)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              store.deleteProduct(product.id);
+              Navigator.pop(dialogContext);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('🗑️ Produk "${product.name}" telah dihapus dari Pasar Tani & Database!'),
+                  backgroundColor: const Color(0xFF132E25),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Hapus Produk', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showAddProductModal(BuildContext context, AppStore store) {
@@ -768,6 +801,22 @@ class _PasarTaniScreenState extends State<PasarTaniScreen> {
                           ),
                         ),
                       ),
+                      if (product.isUserProduct || product.seller.toLowerCase().contains(store.profile.name.toLowerCase()))
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: GestureDetector(
+                            onTap: () => _confirmDeleteProduct(context, store, product),
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: const BoxDecoration(
+                                color: Colors.redAccent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 16),
+                            ),
+                          ),
+                        ),
                       // Tombol tambah ke keranjang (bulat, di pojok foto)
                       Positioned(
                         right: 8,

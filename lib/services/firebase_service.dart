@@ -262,6 +262,28 @@ class FirebaseService {
     }
   }
 
+  /// Menghapus Produk Pertanian dari Cloud Firestore ('produk_tani')
+  static Future<void> deleteProductFromFirestore(String id) async {
+    await initializeFirebase();
+    try {
+      await firestore.collection('produk_tani').doc(id).delete();
+      debugPrint('Cloud Firestore: Product deleted ($id)');
+    } catch (e) {
+      debugPrint('Firestore delete product notice: $e');
+    }
+  }
+
+  /// Menghapus Postingan Komunitas dari Cloud Firestore ('ruang_tani')
+  static Future<void> deletePostFromFirestore(String id) async {
+    await initializeFirebase();
+    try {
+      await firestore.collection('ruang_tani').doc(id).delete();
+      debugPrint('Cloud Firestore: Post deleted ($id)');
+    } catch (e) {
+      debugPrint('Firestore delete post notice: $e');
+    }
+  }
+
   /// Menyimpan Hasil AI Diagnosa Penyakit ke Cloud Firestore ('riwayat_diagnosa')
   static Future<void> syncDiagnosisToFirestore(Map<String, dynamic> diagnosisData) async {
     await initializeFirebase();

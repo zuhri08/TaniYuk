@@ -214,5 +214,6 @@ class RuangTaniService {
   static void deletePost(String postId) {
     _posts.removeWhere((p) => p.id == postId);
     postsNotifier.value++;
+    FirebaseService.deletePostFromFirestore(postId);
   }
 }
