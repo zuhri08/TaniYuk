@@ -62,12 +62,10 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                 flags: InteractiveFlag.all,
               ),
               onPositionChanged: (position, hasGesture) {
-                if (position.center != null) {
-                  setState(() {
-                    _currentCenter = position.center!;
-                  });
-                  _fetchAddress(position.center!);
-                }
+                setState(() {
+                  _currentCenter = position.center;
+                });
+                _fetchAddress(position.center);
               },
             ),
             children: [

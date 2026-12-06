@@ -925,30 +925,6 @@ class _RuangTaniScreenState extends State<RuangTaniScreen> {
     );
   }
 
-  // ------------------------------------------------------------
-  //  KARTU POSTINGAN
-  // ------------------------------------------------------------
-
-  Widget _actionPill({
-    required Widget child,
-    required VoidCallback onTap,
-    Color color = const Color(0xFFF3F4F6),
-  }) {
-    return Pressable(
-      onTap: onTap,
-      scale: 0.9,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: child,
-      ),
-    );
-  }
-
   Widget _buildPostCard(RuangTaniPost post) {
     final catStyle = _categoryStyle(post.category);
     final initial = post.userName.isEmpty ? '?' : post.userName.substring(0, 1);
