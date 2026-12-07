@@ -588,7 +588,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           colors: [AppColors.moss, AppColors.forestMid],
                         ),
                       ),
-                      child: const Icon(Icons.cloud_sync, color: AppColors.lime, size: 22),
+                      child: const Icon(Icons.agriculture_rounded, color: AppColors.lime, size: 22),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
