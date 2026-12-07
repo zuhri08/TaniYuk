@@ -22,78 +22,34 @@ class KontenTersimpanScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20.0),
-        children: [
-          _savedCard(
-            title: 'Cara Membuat Pupuk Organik Sendiri',
-            category: 'Tips & Artikel',
-            savedDate: 'Disimpan 3 hari yang lalu',
-          ),
-          const SizedBox(height: 12),
-          _savedCard(
-            title: 'Diskusi: Mencegah Hama Ulat saat Musim Hujan',
-            category: 'Ruang Tani',
-            savedDate: 'Disimpan 1 minggu yang lalu',
-          ),
-          const SizedBox(height: 12),
-          _savedCard(
-            title: 'Rekomendasi Budidaya Cabai Keriting',
-            category: 'Peluang Tani',
-            savedDate: 'Disimpan 2 minggu yang lalu',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _savedCard({
-    required String title,
-    required String category,
-    required String savedDate,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(
-              color: Color(0xFF89D7B7),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.bookmark_rounded, color: Color(0xFF132E25), size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF132E25), fontWeight: FontWeight.bold),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF89D7B7),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1F2937),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(savedDate, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-              ],
-            ),
+                child: const Icon(Icons.bookmark_border_rounded, size: 44, color: Color(0xFF132E25)),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Belum Ada Konten Tersimpan',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Simpan artikel, tips, atau diskusi menarik dari Ruang Tani untuk dibaca lagi nanti.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.4),
+              ),
+            ],
           ),
-          const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-        ],
+        ),
       ),
     );
   }
