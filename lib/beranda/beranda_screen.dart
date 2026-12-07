@@ -581,14 +581,22 @@ class _BerandaScreenState extends State<BerandaScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [AppColors.moss, AppColors.forestMid],
+                        color: Colors.white,
+                        border: Border.all(color: AppColors.lime, width: 1.5),
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          'logo/taniyuk_icon_512.png',
+                          width: 42,
+                          height: 42,
+                          fit: BoxFit.cover,
+                          errorBuilder: (c, e, s) => const Icon(Icons.agriculture_rounded, color: AppColors.forest, size: 22),
                         ),
                       ),
-                      child: const Icon(Icons.agriculture_rounded, color: AppColors.lime, size: 22),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
