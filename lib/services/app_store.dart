@@ -82,6 +82,8 @@ class ProfileModel {
   String location;
   String role;
   String joinedSince;
+  Uint8List? avatarBytes;
+  String? avatarUrl;
 
   ProfileModel({
     required this.name,
@@ -90,6 +92,8 @@ class ProfileModel {
     required this.location,
     this.role = 'Petani',
     this.joinedSince = 'Januari 2026',
+    this.avatarBytes,
+    this.avatarUrl,
   });
 }
 
@@ -269,6 +273,8 @@ class AppStore extends ChangeNotifier {
     String? email,
     String? phone,
     String? location,
+    Uint8List? avatarBytes,
+    String? avatarUrl,
   }) {
     if (name != null && name.trim().isNotEmpty) profile.name = name.trim();
     if (email != null && email.trim().isNotEmpty) profile.email = email.trim();
@@ -276,6 +282,8 @@ class AppStore extends ChangeNotifier {
     if (location != null && location.trim().isNotEmpty) {
       profile.location = location.trim();
     }
+    if (avatarBytes != null) profile.avatarBytes = avatarBytes;
+    if (avatarUrl != null) profile.avatarUrl = avatarUrl;
     reloadUserDatabase();
   }
 

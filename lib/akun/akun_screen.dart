@@ -401,19 +401,34 @@ class _AvatarRingState extends State<_AvatarRing>
           Container(
             width: 86,
             height: 86,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [AppColors.mint, AppColors.lime],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: AppStore.instance.profile.avatarBytes == null && AppStore.instance.profile.avatarUrl == null
+                  ? const LinearGradient(
+                      colors: [AppColors.mint, AppColors.lime],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : null,
+              image: AppStore.instance.profile.avatarBytes != null
+                  ? DecorationImage(
+                      image: MemoryImage(AppStore.instance.profile.avatarBytes!),
+                      fit: BoxFit.cover,
+                    )
+                  : (AppStore.instance.profile.avatarUrl != null && AppStore.instance.profile.avatarUrl!.isNotEmpty)
+                      ? DecorationImage(
+                          image: NetworkImage(AppStore.instance.profile.avatarUrl!),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
             ),
-            child: const Icon(
-              Icons.person_rounded,
-              size: 52,
-              color: AppColors.forest,
-            ),
+            child: AppStore.instance.profile.avatarBytes == null && (AppStore.instance.profile.avatarUrl == null || AppStore.instance.profile.avatarUrl!.isEmpty)
+                ? const Icon(
+                    Icons.person_rounded,
+                    size: 52,
+                    color: AppColors.forest,
+                  )
+                : null,
           ),
         ],
       ),

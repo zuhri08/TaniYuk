@@ -1,5 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../services/app_store.dart';
+import '../util/media_picker_service.dart';
 
 class KelolaProfilScreen extends StatefulWidget {
   const KelolaProfilScreen({super.key});
@@ -13,6 +15,7 @@ class _KelolaProfilScreenState extends State<KelolaProfilScreen> {
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
   late final TextEditingController _locationController;
+  Uint8List? _avatarBytes;
 
   @override
   void initState() {
@@ -22,6 +25,7 @@ class _KelolaProfilScreenState extends State<KelolaProfilScreen> {
     _emailController = TextEditingController(text: profile.email);
     _phoneController = TextEditingController(text: profile.phone);
     _locationController = TextEditingController(text: profile.location);
+    _avatarBytes = profile.avatarBytes;
   }
 
   @override
@@ -31,6 +35,47 @@ class _KelolaProfilScreenState extends State<KelolaProfilScreen> {
     _phoneController.dispose();
     _locationController.dispose();
     super.dispose();
+  }
+
+  void _pickAvatar() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded, color: Color(0xFF132E25)),
+              title: const Text('Pilih dari Galeri', style: TextStyle(fontWeight: FontWeight.bold)),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                final res = await MediaPickerService.pickImageFromGallery();
+                if (res != null && res.bytes != null) {
+                  setState(() {
+                    _avatarBytes = res.bytes;
+                  });
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded, color: Color(0xFF132E25)),
+              title: const Text('Ambil Foto Kamera', style: TextStyle(fontWeight: FontWeight.bold)),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                final res = await MediaPickerService.pickImageFromCamera();
+                if (res != null && res.bytes != null) {
+                  setState(() {
+                    _avatarBytes = res.bytes;
+                  });
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _saveProfile() {
@@ -61,6 +106,7 @@ class _KelolaProfilScreenState extends State<KelolaProfilScreen> {
       email: email,
       phone: phone,
       location: location,
+      avatarBytes: _avatarBytes,
     );
 
     _showMessage('Profil berhasil diperbarui.');
@@ -97,33 +143,44 @@ class _KelolaProfilScreenState extends State<KelolaProfilScreen> {
         child: Column(
           children: [
             // Profile Photo
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 90,
-                    height: 90,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF89D7B7),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.person, color: Color(0xFF132E25), size: 50),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF132E25),
+            GestureDetector(
+              onTap: _pickAvatar,
+              child: Center(
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 90,
+                      height: 90,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF89D7B7),
                         shape: BoxShape.circle,
+                        image: _avatarBytes != null
+                            ? DecorationImage(
+                                image: MemoryImage(_avatarBytes!),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
-                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                      child: _avatarBytes == null
+                          ? const Center(
+                              child: Icon(Icons.person, color: Color(0xFF132E25), size: 50),
+                            )
+                          : null,
                     ),
-                  ),
-                ],
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF132E25),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 24),
