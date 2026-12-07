@@ -30,6 +30,15 @@ class FirebaseService {
 
   static User? get currentUser => auth.currentUser;
 
+  static String formatJoinDate(DateTime? dateTime) {
+    final dt = dateTime ?? DateTime.now();
+    const months = [
+      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    return '${months[dt.month.clamp(1, 12)]} ${dt.year}';
+  }
+
   static Future<UserCredential?> registerUser({
     required String email,
     required String password,
@@ -46,6 +55,7 @@ class FirebaseService {
       final displayName = (name != null && name.trim().isNotEmpty)
           ? name.trim()
           : email.split('@').first;
+      final joinStr = formatJoinDate(cred.user?.metadata.creationTime);
 
       if (cred.user != null) {
         try {
@@ -59,6 +69,7 @@ class FirebaseService {
           name: displayName,
           email: email,
           phone: phone,
+          joinedSince: joinStr,
         );
       }
       return cred;
@@ -84,6 +95,14 @@ class FirebaseService {
         final fetchedName = profileDoc?['name'] as String? ?? cred.user!.displayName ?? email.split('@').first;
         final fetchedPhone = profileDoc?['phone'] as String? ?? '081234567890';
         final fetchedLocation = profileDoc?['location'] as String? ?? 'Surabaya, Jawa Timur';
+        
+        DateTime? createdDt;
+        if (profileDoc?['createdAt'] is Timestamp) {
+          createdDt = (profileDoc!['createdAt'] as Timestamp).toDate();
+        } else {
+          createdDt = cred.user!.metadata.creationTime;
+        }
+        final fetchedJoinedSince = formatJoinDate(createdDt);
 
         await saveUserProfileToFirestore(
           uid: cred.user!.uid,
@@ -91,6 +110,7 @@ class FirebaseService {
           email: cred.user!.email ?? email,
           phone: fetchedPhone,
           location: fetchedLocation,
+          joinedSince: fetchedJoinedSince,
         );
       }
       return cred;
@@ -197,6 +217,7 @@ class FirebaseService {
     required String email,
     String? phone,
     String? location,
+    String? joinedSince,
   }) async {
     await initializeFirebase();
     try {
@@ -207,6 +228,7 @@ class FirebaseService {
         'phone': phone ?? '081234567890',
         'role': 'Petani TaniYuk',
         'location': location ?? 'Surabaya, Jawa Timur',
+        'joinedSince': joinedSince ?? formatJoinDate(DateTime.now()),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       debugPrint('Cloud Firestore: User profile synced ($email)');
