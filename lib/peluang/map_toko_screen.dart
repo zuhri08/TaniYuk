@@ -139,20 +139,21 @@ class _MapTokoScreenState extends State<MapTokoScreen> {
 
   Future<void> _openGoogleMapsDirections(LatLng storeLoc, String storeName) async {
     final url = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${storeLoc.latitude},${storeLoc.longitude}&destination_place_id=$storeName',
+      'https://www.google.com/maps/dir/?api=1&destination=${storeLoc.latitude},${storeLoc.longitude}',
     );
     try {
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-      } else {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Maps launch error: $e');
+      try {
+        await launchUrl(url, mode: LaunchMode.platformDefault);
+      } catch (err) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Rute ke $storeName: ${storeLoc.latitude}, ${storeLoc.longitude}')),
+            SnackBar(content: Text('Koordinat Rute: ${storeLoc.latitude}, ${storeLoc.longitude}')),
           );
         }
       }
-    } catch (e) {
-      debugPrint('Maps launch note: $e');
     }
   }
 
