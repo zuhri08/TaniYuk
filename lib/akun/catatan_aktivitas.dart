@@ -68,33 +68,7 @@ class _CatatanAktivitasScreenState extends State<CatatanAktivitasScreen> {
   late final List<CatatanItem> _catatanList = _seed();
 
   static List<CatatanItem> _seed() {
-    final now = DateTime.now();
-    return [
-      CatatanItem(
-        title: 'Penyiraman Lahan Tomat',
-        waktu: DateTime(now.year, now.month, now.day, 7, 0),
-        description: 'Penyiraman pagi selesai. Kondisi tanah lembap, tanaman tumbuh baik.',
-        kategori: 'Perawatan',
-      ),
-      CatatanItem(
-        title: 'Pemupukan Lahan Cabai',
-        waktu: DateTime(now.year, now.month, now.day, 8, 30).subtract(const Duration(days: 1)),
-        description: 'Pupuk organik 10 kg diberikan merata pada lahan cabai.',
-        kategori: 'Pemupukan',
-      ),
-      CatatanItem(
-        title: 'Pengecekan Hama',
-        waktu: DateTime(2026, 10, 10, 16, 0),
-        description: 'Ditemukan ulat pada beberapa daun. Lakukan penanganan besok pagi.',
-        kategori: 'Pengecekan',
-      ),
-      CatatanItem(
-        title: 'Panen Tomat Musim Pertama',
-        waktu: DateTime(2026, 10, 5, 9, 0),
-        description: 'Hasil panen 45 kg tomat segar kualitas A.',
-        kategori: 'Panen',
-      ),
-    ];
+    return [];
   }
 
   List<CatatanItem> get _filteredList {
