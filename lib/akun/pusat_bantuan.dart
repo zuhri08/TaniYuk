@@ -1,7 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PusatBantuanScreen extends StatelessWidget {
   const PusatBantuanScreen({super.key});
+
+  void _launchWhatsApp(BuildContext context) async {
+    final Uri uri = Uri.parse('https://wa.me/6285856213541?text=Halo%20CS%20TaniYuk,%20saya%20butuh%20bantuan%20terkait%20aplikasi.');
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat membuka WhatsApp.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('WhatsApp launch error: $e');
+    }
+  }
+
+  void _launchEmail(BuildContext context) async {
+    final Uri uri = Uri.parse('mailto:zuhrifalaja@gmail.com?subject=Dukungan%20TaniYuk&body=Halo%20Admin/Developer%20TaniYuk,');
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat membuka aplikasi email.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('Email launch error: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +97,15 @@ class PusatBantuanScreen extends StatelessWidget {
             _contactTile(
               icon: Icons.chat,
               title: 'Layanan WhatsApp CS TaniYuk',
-              subtitle: 'Respon cepat 08.00 - 17.00 WIB',
+              subtitle: '+62 858-5621-3541 (Respon cepat)',
+              onTap: () => _launchWhatsApp(context),
             ),
             const SizedBox(height: 10),
             _contactTile(
               icon: Icons.email_outlined,
-              title: 'Email Dukungan',
-              subtitle: 'bantuan@taniyuk.id',
+              title: 'Email Dukungan Admin',
+              subtitle: 'zuhrifalaja@gmail.com',
+              onTap: () => _launchEmail(context),
             ),
           ],
         ),
@@ -104,37 +139,49 @@ class PusatBantuanScreen extends StatelessWidget {
     );
   }
 
-  Widget _contactTile({required IconData icon, required String title, required String subtitle}) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(
-              color: Color(0xFF89D7B7),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: const Color(0xFF132E25), size: 22),
-          ),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
+  Widget _contactTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
+                color: Color(0xFF89D7B7),
+                shape: BoxShape.circle,
               ),
-              const SizedBox(height: 2),
-              Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            ],
-          ),
-        ],
+              child: Icon(icon, color: const Color(0xFF132E25), size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.grey, size: 20),
+          ],
+        ),
       ),
     );
   }
