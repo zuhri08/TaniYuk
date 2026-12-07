@@ -123,53 +123,11 @@ class AkunScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Row(
-                      children: [
-                        Expanded(child: _statTile(store.lands.length.toDouble(), 'Lahan', 0)),
-                        const SizedBox(width: 10),
-                        Expanded(child: _statTile(12, 'Postingan', 1)),
-                        const SizedBox(width: 10),
-                        Expanded(child: _statTile(128, 'Pengikut', 2)),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _statTile(double value, String label, int index) {
-    return Reveal(
-      delay: Duration(milliseconds: 250 + index * 110),
-      from: const Offset(0, 0.4),
-      child: GlassCard(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        radius: 20,
-        blur: 14,
-        child: Column(
-          children: [
-            CountUp(
-              value: value,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: Colors.white70),
-            ),
-          ],
-        ),
       ),
     );
   }
